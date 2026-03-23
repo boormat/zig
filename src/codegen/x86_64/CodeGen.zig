@@ -176185,8 +176185,8 @@ fn genCall(self: *CodeGen, info: union(enum) {
     // Due to incremental compilation, how function calls are generated depends
     // on linking.
     switch (info) {
-        .air => |callee| if (try self.air.value(callee, pt)) |func_value| {
-            const func_key = ip.indexToKey(func_value.ip_index);
+        .air => |callee| if (callee.toInterned()) |func_ip_index| {
+            const func_key = ip.indexToKey(func_ip_index);
             switch (switch (func_key) {
                 else => func_key,
                 .ptr => |ptr| if (ptr.byte_offset == 0) switch (ptr.base_addr) {
