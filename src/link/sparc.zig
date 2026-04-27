@@ -18,14 +18,14 @@ const std = @import("std");
 pub const reloc = struct {
     /// R_SPARC_8                (V-byte8)     = S + A
     /// R_SPARC_DISP8            (V-byte8)     = S + A - P
-    pub const Byte8 = packed struct(u8) {
+    pub const Byte8 = bitpack struct(u8) {
         byte8: u8,
     };
 
     /// R_SPARC_16               (V-half16)    = S + A
     /// R_SPARC_DISP16           (V-half16)    = S + A - P
     /// R_SPARC_UA16             (V-half16)    = S + A
-    pub const Half16 = packed struct(u16) {
+    pub const Half16 = bitpack struct(u16) {
         half16: u16,
     };
 
@@ -38,7 +38,7 @@ pub const reloc = struct {
     /// R_SPARC_TLS_DTPOFF32     (V-word32)    = @dtpoff(S + A)
     /// R_SPARC_TLS_TPOFF32      (V-word32)    = @tpoff(S + A)
     /// R_SPARC_SIZE32           (V-word32)    = Z + A
-    pub const Word32 = packed struct(u32) {
+    pub const Word32 = bitpack struct(u32) {
         word32: u32,
     };
 
@@ -52,42 +52,42 @@ pub const reloc = struct {
     /// R_SPARC_TLS_DTPOFF64     (V-word64)    = @dtpoff(S + A)
     /// R_SPARC_TLS_TPOFF64      (V-word64)    = @tpoff(S + A)
     /// R_SPARC_SIZE64           (V-word64)    = Z + A
-    pub const Word64 = packed struct(u64) {
+    pub const Word64 = bitpack struct(u64) {
         word64: u64,
     };
 
     /// R_SPARC_5                (V-imm5)      = S + A
-    pub const Imm5 = packed struct(u32) {
+    pub const Imm5 = bitpack struct(u32) {
         imm5: u5,
         b5_31: u27,
     };
 
     /// R_SPARC_6                (V-imm6)      = S + A
-    pub const Imm6 = packed struct(u32) {
+    pub const Imm6 = bitpack struct(u32) {
         imm6: u6,
         b6_31: u26,
     };
 
     /// R_SPARC_7                (V-imm7)      = S + A
-    pub const Imm7 = packed struct(u32) {
+    pub const Imm7 = bitpack struct(u32) {
         imm7: u7,
         b7_31: u25,
     };
 
     /// R_SPARC_M44              (T-imm10)     = ((S + A) >> 12) & 0x3ff
-    pub const Imm10 = packed struct(u32) {
+    pub const Imm10 = bitpack struct(u32) {
         imm10: u10,
         b10_31: u22,
     };
 
     /// R_SPARC_10               (V-simm10)    = S + A
-    pub const Simm10 = packed struct(u32) {
+    pub const Simm10 = bitpack struct(u32) {
         simm10: u10,
         b10_31: u22,
     };
 
     /// R_SPARC_11               (V-simm11)    = S + A
-    pub const Simm11 = packed struct(u32) {
+    pub const Simm11 = bitpack struct(u32) {
         simm11: u11,
         b11_31: u21,
     };
@@ -95,7 +95,7 @@ pub const reloc = struct {
     /// R_SPARC_L44              (T-imm13)     = (S + A) & 0xfff
     /// R_SPARC_GOTDATA_LOX10    (T-imm13)     = ((S + A - GOT) & 0x3ff) | (((S + A - GOT) >> 31) & 0x1c00)
     /// R_SPARC_GOTDATA_OP_LOX10 (T-imm13)     = (G & 0x3ff) | ((G >> 31) & 0x1c00)
-    pub const Imm13 = packed struct(u32) {
+    pub const Imm13 = bitpack struct(u32) {
         imm13: u13,
         b13_31: u19,
     };
@@ -116,7 +116,7 @@ pub const reloc = struct {
     /// R_SPARC_TLS_LDO_LOX10    (T-simm13)    = @dtpoff(S + A) & 0x3ff
     /// R_SPARC_TLS_IE_LO10      (T-simm13)    = @got(@tpoff(S + A)) & 0x3ff
     /// R_SPARC_TLS_LE_LOX10     (T-simm13)    = (@tpoff(S + A) & 0x3ff) | 0x1c00
-    pub const Simm13 = packed struct(u32) {
+    pub const Simm13 = bitpack struct(u32) {
         simm13: u13,
         b13_31: u19,
     };
@@ -135,7 +135,7 @@ pub const reloc = struct {
     /// R_SPARC_GOTDATA_HIX22    (V-imm22)     = ((S + A - GOT) >> 10) ^ ((S + A - GOT) >> 31)
     /// R_SPARC_GOTDATA_OP_HIX22 (T-imm22)     = (G >> 10) ^ (G >> 31)
     /// R_SPARC_H34              (V-imm22)     = (S + A) >> 12
-    pub const Imm22 = packed struct(u32) {
+    pub const Imm22 = bitpack struct(u32) {
         imm22: u22,
         b22_31: u10,
     };
@@ -145,13 +145,13 @@ pub const reloc = struct {
     /// R_SPARC_TLS_LDM_HI22     (T-simm22)    = @tmndx(S + A) >> 10
     /// R_SPARC_TLS_LDO_HIX22    (T-simm22)    = @dtpoff(S + A) >> 10
     /// R_SPARC_TLS_IE_HI22      (T-simm22)    = @got(@tpoff(S + A)) >> 10
-    pub const Simm22 = packed struct(u32) {
+    pub const Simm22 = bitpack struct(u32) {
         simm22: u22,
         b22_31: u10,
     };
 
     /// R_SPARC_WDISP19          (V-disp19)    = (S + A - P) >> 2
-    pub const Disp19 = packed struct(u32) {
+    pub const Disp19 = bitpack struct(u32) {
         disp19: u19,
         b19_31: u13,
     };
@@ -159,7 +159,7 @@ pub const reloc = struct {
     /// R_SPARC_WDISP22          (V-disp22)    = (S + A - P) >> 2
     /// R_SPARC_PC22             (V-disp22)    = (S + A - P) >> 10
     /// R_SPARC_PCPLT22          (V-disp22)    = (L + A - P) >> 10
-    pub const Disp22 = packed struct(u32) {
+    pub const Disp22 = bitpack struct(u32) {
         disp22: u22,
         b22_31: u10,
     };
@@ -168,18 +168,18 @@ pub const reloc = struct {
     /// R_SPARC_WPLT30           (V-disp30)    = (L + A - P) >> 2
     /// R_SPARC_TLS_GD_CALL      (V-disp30)    = (L + A - P) >> 2
     /// R_SPARC_TLS_LDM_CALL     (V-disp30)    = (L + A - P) >> 2
-    pub const Disp30 = packed struct(u32) {
+    pub const Disp30 = bitpack struct(u32) {
         disp30: u30,
         b30_31: u2,
     };
 
     /// R_SPARC_DISP32           (V-disp32)    = S + A - P
-    pub const Disp32 = packed struct(u32) {
+    pub const Disp32 = bitpack struct(u32) {
         disp32: u32,
     };
 
     /// R_SPARC_WDISP10          (V-d2/disp8)  = (S + A - P) >> 2
-    pub const D2Disp8 = packed struct(u32) {
+    pub const D2Disp8 = bitpack struct(u32) {
         b0_3: u4,
         disp8: u8,
         b12_17: u6,
@@ -188,7 +188,7 @@ pub const reloc = struct {
     };
 
     /// R_SPARC_WDISP16          (V-d2/disp14) = (S + A - P) >> 2
-    pub const D2Disp14 = packed struct(u32) {
+    pub const D2Disp14 = bitpack struct(u32) {
         disp14: u14,
         b14_19: u6,
         d2: u2,
