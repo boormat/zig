@@ -56,6 +56,7 @@ pub fn Type(comptime tag: Tag) type {
         .translate_c => TranslateC,
         .update_source_files => UpdateSourceFiles,
         .write_file => WriteFile,
+	// TODO: .compile_commands
     };
 }
 
@@ -73,7 +74,6 @@ pub const Options = @import("Step/Options.zig");
 pub const Run = @import("Step/Run.zig");
 pub const TranslateC = @import("Step/TranslateC.zig");
 pub const UpdateSourceFiles = @import("Step/UpdateSourceFiles.zig");
-pub const WriteFile = @import("Step/WriteFile.zig");
 
 pub const TopLevel = struct {
     pub const base_tag: Step.Tag = .top_level;
