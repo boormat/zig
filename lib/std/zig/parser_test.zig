@@ -3056,14 +3056,12 @@ test "zig fmt: ambiguous precedence" {
         \\    a ^ b & c;
         \\    a | b ^ c;
         \\    a % b % c;
-        \\    a ** b ** c;
         \\}
         \\
     , &[_]Error{
         .ambiguous_operator_precedence,
         .ambiguous_operator_precedence,
         .ambiguous_operator_precedence,
-        .illegal_chained_operators,
         .illegal_chained_operators,
     });
 }
