@@ -149,20 +149,22 @@ const ModuleListContext = struct {
     };
 };
 
-// /// Joins the temporary directory for compile_commands.json fragments with a hashed version of a C file's path to
-// /// prevent collisions in projects that have identically named .c files in different paths (path1/foo.c, path2/foo.c)
-// fn generateCSourceFileCompdbEntryPath(
-//     compile: *const Compile,
-//     owner: *std.Build,
-//     c_source_file_path: []const u8,
-// ) ?[]const u8 {
-//     if (compile.compdb) |cdb| {
-//         const dir = cdb.fragments_dir.getDirectory().getPath2(owner, &compile.step);
-//         const basename = fs.path.basename(c_source_file_path);
-//         const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));
-//         return owner.pathJoin(&.{ dir, owner.fmt("{s}-{s}", .{ basename, hash }) });
-//     } else return null;
-// }
+/// Joins the temporary directory for compile_commands.json fragments with a hashed version of a C file's path to
+/// prevent collisions in projects that have identically named .c files in different paths (path1/foo.c, path2/foo.c)
+fn generateCSourceFileCompdbEntryPath(
+    conf_comp: *const Configuration.Step.Compile,
+    arena: Allocator,
+    maker: *const Maker,
+    asking_step: Configuration.Step.Index,
+    c_source_file_path: []const u8,
+) !?[]const u8 {
+    if (conf_comp.fragments_dir.value) |fdir| {
+        const dir = try maker.resolveLazyPathIndexAbs(arena, fdir, asking_step);
+        const basename = Dir.path.basename(c_source_file_path);
+        const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));
+        return try Dir.path.join(arena, &.{dir, try allocPrint(arena,"{s}-{s}", .{ basename, hash } )});
+    } else return null;
+}
 
 fn lowerZigArgs(
     arena: Allocator,
@@ -437,14 +439,13 @@ fn lowerZigArgs(
 
                         const c_source_file = c_source_file_index.get(conf);
                         const c_source_file_path = try maker.resolveLazyPathIndexAbs(arena, c_source_file.file, compile_index);
-                        const c_source_file_compdb_entry_path: ?[]const u8 = v: {
-                           if (conf_comp.fragments_dir.value) |fdir| {
-                                const dir = try maker.resolveLazyPathIndexAbs(arena, fdir, compile_index);
-                                const basename = Dir.path.basename(c_source_file_path);
-                                const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));
-                                break :v try Dir.path.join(arena, &.{dir, try allocPrint(arena,"{s}-{s}", .{ basename, hash } )});
-                            } else break :v null;
-                        }; 
+                        const c_source_file_compdb_entry_path = try generateCSourceFileCompdbEntryPath(
+                            &conf_comp, 
+                            arena,
+                            maker,
+                            compile_index,
+                            c_source_file_path,
+                        ); 
 
                         if (prev_has_cflags or c_source_file.args.slice.len != 0) {
                             try zig_args.ensureUnusedCapacity(gpa, 2 + c_source_file.args.slice.len);
