@@ -71,7 +71,7 @@ pkg_hash: []const u8,
 available_deps: AvailableDeps,
 
 /// Optional top level step for merging ALL Step.Compile's fragments into a single compile_commands.json
-compdb_step: ?*Step.CompileCommands = null,
+// compdb_step: ?*Step.CompileCommands = null,
 
 pub const ReleaseMode = enum {
     off,
@@ -390,7 +390,7 @@ fn createChild(
         .pkg_hash = pkg_hash,
         .available_deps = pkg_deps,
         .enable_compdb = parent.enable_compdb,
-        .compdb_step = parent.compdb_step,
+        // .compdb_step = parent.compdb_step,
     };
     try child.top_level_steps.put(arena, child.install_tls.step.name, &child.install_tls);
     try child.top_level_steps.put(arena, child.uninstall_tls.step.name, &child.uninstall_tls);
@@ -743,11 +743,11 @@ pub fn addExecutable(b: *Build, options: ExecutableOptions) *Step.Compile {
         .win32_manifest = options.win32_manifest,
         .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-    if (ret.compdb) |cdb| {
-        const merge_step = b.getOrCreateCompileCommandsStep();
-        merge_step.step.dependOn(&ret.step);
-        merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    }
+    // if (ret.compdb) |cdb| {
+    //     const merge_step = b.getOrCreateCompileCommandsStep();
+    //     merge_step.step.dependOn(&ret.step);
+    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
+    // }
     return ret;
 }
 
@@ -774,11 +774,11 @@ pub fn addObject(b: *Build, options: ObjectOptions) *Step.Compile {
         .zig_lib_dir = options.zig_lib_dir,
         .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-    if (ret.compdb) |cdb| {
-        const merge_step = b.getOrCreateCompileCommandsStep();
-        merge_step.step.dependOn(&ret.step);
-        merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    }
+    // if (ret.compdb) |cdb| {
+    //     const merge_step = b.getOrCreateCompileCommandsStep();
+    //     merge_step.step.dependOn(&ret.step);
+    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
+    // }
     return ret;
 }
 
@@ -819,11 +819,11 @@ pub fn addLibrary(b: *Build, options: LibraryOptions) *Step.Compile {
         .win32_module_definition = options.win32_module_definition,
         .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-    if (ret.compdb) |cdb| {
-        const merge_step = b.getOrCreateCompileCommandsStep();
-        merge_step.step.dependOn(&ret.step);
-        merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    }
+    // if (ret.compdb) |cdb| {
+    //     const merge_step = b.getOrCreateCompileCommandsStep();
+    //     merge_step.step.dependOn(&ret.step);
+    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
+    // }
     return ret;
 }
 
@@ -867,11 +867,11 @@ pub fn addTest(b: *Build, options: TestOptions) *Step.Compile {
         .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
 
-    if (ret.compdb) |cdb| {
-        const merge_step = b.getOrCreateCompileCommandsStep();
-        merge_step.step.dependOn(&ret.step);
-        merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    }
+    // if (ret.compdb) |cdb| {
+    //     const merge_step = b.getOrCreateCompileCommandsStep();
+    //     merge_step.step.dependOn(&ret.step);
+    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
+    // }
     return ret;
 }
 
@@ -1169,12 +1169,12 @@ pub fn getUninstallStep(b: *Build) *Step {
 /// - Per Compile step with Options.compdb
 /// - Whole build graph with Build.enable_compdb
 /// Returns null otherwise.
-pub fn getMergedCompileCommandsJson(b: *Build) ?LazyPath {
-    return if (b.compdb_step) |cdb|
-        cdb.getMergedJson()
-    else
-        null;
-}
+// pub fn getMergedCompileCommandsJson(b: *Build) ?LazyPath {
+//     return if (b.compdb_step) |cdb|
+//         cdb.getMergedJson()
+//     else
+//         null;
+// }
 
 /// Creates a configuration option to be passed to the build.zig script.
 /// When a user directly runs `zig build`, they can set these options with `-D` arguments.

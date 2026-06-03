@@ -798,6 +798,7 @@ fn serialize(b: *std.Build, wc: *Configuration.Wip, writer: *Io.Writer) !void {
                                 .generated_llvm_ir = c.generated_llvm_ir != .none,
                                 .generated_h = c.generated_h != .none,
                                 .incremental = .init(c.incremental),
+                                .fragments_dir = c.fragments_dir != null,
                             },
                             .root_module = try s.addModule(c.root_module),
                             .root_name = try wc.addString(c.name),
@@ -852,6 +853,9 @@ fn serialize(b: *std.Build, wc: *Configuration.Wip, writer: *Io.Writer) !void {
                             .generated_llvm_bc = .{ .value = c.generated_llvm_bc.unwrap() },
                             .generated_llvm_ir = .{ .value = c.generated_llvm_ir.unwrap() },
                             .generated_h = .{ .value = c.generated_h.unwrap() },
+                            .fragments_dir = .{
+                                .value = try s.addOptionalLazyPath(if (c.fragments_dir) |fd| fd.getDirectory() else null),
+                            },
                         });
                     },
                     .install_artifact => e: {

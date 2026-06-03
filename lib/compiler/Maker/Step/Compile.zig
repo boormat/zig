@@ -9,6 +9,7 @@ const Path = std.Build.Cache.Path;
 const Module = std.Build.Configuration.Module;
 const Io = std.Io;
 const Sha256 = std.crypto.hash.sha2.Sha256;
+const CityHash64 = std.hash.CityHash64;
 const assert = std.debug.assert;
 const allocPrint = std.fmt.allocPrint;
 
@@ -147,6 +148,21 @@ const ModuleListContext = struct {
         }
     };
 };
+
+// /// Joins the temporary directory for compile_commands.json fragments with a hashed version of a C file's path to
+// /// prevent collisions in projects that have identically named .c files in different paths (path1/foo.c, path2/foo.c)
+// fn generateCSourceFileCompdbEntryPath(
+//     compile: *const Compile,
+//     owner: *std.Build,
+//     c_source_file_path: []const u8,
+// ) ?[]const u8 {
+//     if (compile.compdb) |cdb| {
+//         const dir = cdb.fragments_dir.getDirectory().getPath2(owner, &compile.step);
+//         const basename = fs.path.basename(c_source_file_path);
+//         const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));
+//         return owner.pathJoin(&.{ dir, owner.fmt("{s}-{s}", .{ basename, hash }) });
+//     } else return null;
+// }
 
 fn lowerZigArgs(
     arena: Allocator,
@@ -420,21 +436,42 @@ fn lowerZigArgs(
                         if (!my_responsibility) break :l;
 
                         const c_source_file = c_source_file_index.get(conf);
+                        const c_source_file_path = try maker.resolveLazyPathIndexAbs(arena, c_source_file.file, compile_index);
+                        const c_source_file_compdb_entry_path: ?[]const u8 = v: {
+                           if (conf_comp.fragments_dir.value) |fdir| {
+                                const dir = try maker.resolveLazyPathIndexAbs(arena, fdir, compile_index);
+                                const basename = Dir.path.basename(c_source_file_path);
+                                const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));
+                                break :v try Dir.path.join(arena, &.{dir, try allocPrint(arena,"{s}-{s}", .{ basename, hash } )});
+                            } else break :v null;
+                        }; 
 
                         if (prev_has_cflags or c_source_file.args.slice.len != 0) {
                             try zig_args.ensureUnusedCapacity(gpa, 2 + c_source_file.args.slice.len);
                             zig_args.appendAssumeCapacity("-cflags");
+                            if (c_source_file_compdb_entry_path) |compdb_entry_path| {
+                                try zig_args.ensureUnusedCapacity(gpa, 1);
+                                zig_args.appendAssumeCapacity(try allocPrint(arena,"-MJ{s}", .{compdb_entry_path}));
+                            }
                             for (c_source_file.args.slice) |arg| {
                                 zig_args.appendAssumeCapacity(arg.slice(conf));
                             }
                             zig_args.appendAssumeCapacity("--");
+                        } else if (c_source_file_compdb_entry_path) |compdb_entry_path| {
+                            try zig_args.append(gpa, "-cflags");
+                            try zig_args.append(gpa, try allocPrint(arena,"-MJ{s}", .{compdb_entry_path}));
+                            try zig_args.append(gpa, "--");
                         }
-                        prev_has_cflags = (c_source_file.args.slice.len != 0);
+
+                        prev_has_cflags = if (c_source_file_compdb_entry_path) |_|
+                                true
+                            else
+                                (c_source_file.args.slice.len != 0);
 
                         if (c_source_file.flags.lang.get()) |lang|
                             (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", lang.clangIdentifier() };
 
-                        try zig_args.append(gpa, try maker.resolveLazyPathIndexAbs(arena, c_source_file.file, compile_index));
+                        try zig_args.append(gpa, c_source_file_path);
 
                         if (c_source_file.flags.lang != .default)
                             (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", "none" };

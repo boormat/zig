@@ -250,16 +250,17 @@ generated_llvm_bc: Configuration.OptionalGeneratedFileIndex = .none,
 generated_llvm_ir: Configuration.OptionalGeneratedFileIndex = .none,
 generated_h: Configuration.OptionalGeneratedFileIndex = .none,
 
-
 /// Used to generate compile_commands.json, see Options.enable_compdb
-compdb: ?CompDb = null,
+// compdb: ?CompDb = null,
 
-pub const CompDb = struct {
-    /// Directory to place compile_commands.json fragements generated with -MJ during C file compilation
-    fragments_dir: *Step.WriteFile,
-    /// Step to merge all compile_commands.json fragments into output file
-    merge_step: *Step.CompileCommands,
-};
+fragments_dir: ?*Step.WriteFile = null,
+
+// pub const CompDb = struct {
+//     /// Directory to place compile_commands.json fragements generated with -MJ during C file compilation
+//     fragments_dir: *Step.WriteFile,
+//     /// Step to merge all compile_commands.json fragments into output file
+//     merge_step: *Step.CompileCommands,
+// };
 
 pub const ExpectedCompileErrors = union(enum) {
     contains: []const u8,
@@ -305,7 +306,6 @@ pub const Options = struct {
     /// Whether or not during the make phase this compile step should genereate
     /// compile_commands.json from fragements created using the flag -MJ
     enable_compdb: bool = false,
-
 };
 
 pub const Kind = Configuration.Step.Compile.Kind;
@@ -445,19 +445,26 @@ pub fn create(owner: *std.Build, options: Options) *Compile {
         .use_new_linker = null,
     };
 
+    // if (options.enable_compdb) {
+    //     // Compile step depends on temporary directory to exist so fragements can be written there
+    //     const dir_wf: *Step.WriteFile = owner.addTempFiles();
+    //     compile.step.dependOn(&dir_wf.step);
+
+    //     // compile_commands.json generation step depends on compile step to ensure fragments have been created
+    //     const merge_step: *Step.CompileCommands = .create(owner);
+    //     merge_step.step.dependOn(&compile.step);
+    //     merge_step.addFragmentDir(owner, dir_wf.getDirectory());
+    //     compile.compdb = .{
+    //         .fragments_dir = dir_wf,
+    //         .merge_step = merge_step,
+    //     };
+    // }
+
     if (options.enable_compdb) {
         // Compile step depends on temporary directory to exist so fragements can be written there
         const dir_wf: *Step.WriteFile = owner.addTempFiles();
         compile.step.dependOn(&dir_wf.step);
-
-        // compile_commands.json generation step depends on compile step to ensure fragments have been created
-        const merge_step: *Step.CompileCommands = .create(owner);
-        merge_step.step.dependOn(&compile.step);
-        merge_step.addFragmentDir(owner, dir_wf.getDirectory());
-        compile.compdb = .{
-            .fragments_dir = dir_wf,
-            .merge_step = merge_step,
-        };
+        compile.fragments_dir = dir_wf;
     }
 
     if (options.zig_lib_dir) |lp| {
@@ -500,12 +507,12 @@ pub fn create(owner: *std.Build, options: Options) *Compile {
 /// Returns a LazyPath to the compile_commands.json file for this Compile step if it was enabled
 /// with Options.compdb during creation.
 /// Returns null otherwise.
-pub fn getCompileCommandsJson(cs: *Compile) ?LazyPath {
-    return if (cs.compdb) |cdb|
-        cdb.merge_step.getMergedJson()
-    else
-        null;
-}
+// pub fn getCompileCommandsJson(cs: *Compile) ?LazyPath {
+//     return if (cs.compdb) |cdb|
+//         cdb.merge_step.getMergedJson()
+//     else
+//         null;
+// }
 
 /// Marks the specified header for installation alongside this artifact.
 /// When a module links with this artifact, all headers marked for installation are added to that

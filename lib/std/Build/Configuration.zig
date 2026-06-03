@@ -733,6 +733,7 @@ pub const Step = extern struct {
         generated_llvm_bc: Storage.FlagOptional(.flags4, .generated_llvm_bc, GeneratedFileIndex),
         generated_llvm_ir: Storage.FlagOptional(.flags4, .generated_llvm_ir, GeneratedFileIndex),
         generated_h: Storage.FlagOptional(.flags4, .generated_h, GeneratedFileIndex),
+        fragments_dir: Storage.FlagOptional(.flags4, .fragments_dir, LazyPath.Index),
 
         pub const InstalledHeader = union(@This().Tag) {
             file: File,
@@ -1019,7 +1020,8 @@ pub const Step = extern struct {
             generated_llvm_ir: bool,
             generated_h: bool,
             incremental: DefaultingBool,
-            _: u7 = 0,
+            fragments_dir: bool,
+            _: u6 = 0,
         };
 
         pub fn isDynamicLibrary(compile: *const Compile) bool {
@@ -1041,6 +1043,7 @@ pub const Step = extern struct {
         pub fn rootModuleTarget(compile: *const Compile, c: *const Configuration) TargetQuery {
             return compile.root_module.get(c).resolved_target.get(c).?.result.get(c);
         }
+
     };
 
     pub const CheckFile = struct {
