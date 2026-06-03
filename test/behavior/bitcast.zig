@@ -592,3 +592,18 @@ test "@bitCast deeply nested arrays to scalar" {
     try static.doTheTest(src);
     try comptime static.doTheTest(src);
 }
+
+test "@bitCast to array of enums with invalid tag values" {
+    if (builtin.zig_backend == .stage2_spirv) return error.SkipZigTest;
+
+    const static = struct {
+        fn doTheTest(src: u4) !void {
+            const E = enum(u2) { a, b, c };
+            const e: [2]E = @bitCast(src);
+            try expect(@backingInt(e[0]) == 0b11);
+            try expect(@backingInt(e[1]) == 0b11);
+        }
+    };
+    try static.doTheTest(0b1111);
+    try comptime static.doTheTest(0b1111);
+}

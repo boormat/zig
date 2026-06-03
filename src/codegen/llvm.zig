@@ -37,9 +37,11 @@ pub fn legalizeFeatures(_: *const std.Target) ?*const Air.Legalize.Features {
         .expand_int_from_float_optimized_safe,
 
         .scalarize_bit_cast_array,
+        .scalarize_bit_cast_array_safe,
         // Needed because LLVM's `bitcast` on vectors is endian-specific unless the source and dest
         // types are vectors with equal length (hence also with equal bits-per-element).
         .scalarize_bit_cast_vector_non_elementwise,
+        .scalarize_bit_cast_vector_non_elementwise_safe,
     });
 }
 
@@ -3250,7 +3252,7 @@ pub const Object = struct {
                     return ty;
                 },
                 .opaque_type, .spirv_type => unreachable, // no runtime bits
-                .enum_type => try o.lowerType(t.intTagType(zcu), repr),
+                .enum_type => try o.lowerType(t.backingIntType(zcu), repr),
                 .func_type => |func_type| try o.lowerFnType(t, func_type),
                 .error_set_type, .inferred_error_set_type => try o.errorIntType(repr),
                 // values, not types
