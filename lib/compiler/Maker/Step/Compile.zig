@@ -74,6 +74,11 @@ pub fn make(
         try updateGeneratedFile(maker, arena, &conf_comp, output_dir, &target, conf_comp.generated_asm.value, .@"asm");
         try updateGeneratedFile(maker, arena, &conf_comp, output_dir, &target, conf_comp.generated_llvm_ir.value, .llvm_ir);
         try updateGeneratedFile(maker, arena, &conf_comp, output_dir, &target, conf_comp.generated_llvm_bc.value, .llvm_bc);
+
+        // Merge compilation DB
+        mergeCompDb(maker, arena, compile_index, &conf_comp, output_dir, conf_comp.generated_compdb.value) catch |e| {
+            std.debug.panic("GOT A COMPDB ERROR: {t}", .{e});
+        };
     }
 
     if (conf_comp.flags3.kind == .lib and conf_comp.flags2.linkage == .dynamic and
@@ -116,6 +121,95 @@ fn updateGeneratedFile(
             null,
     });
     maker.generatedPath(gf).* = try out_path.join(graph.arena, name);
+}
+
+fn mergeCompDb(
+    maker: *Maker,
+    arena: Allocator,
+    asking_step: Configuration.Step.Index,
+    conf_comp: *const Configuration.Step.Compile,
+    out_path: std.Build.Cache.Path,
+    opt_gf: ?Configuration.GeneratedFileIndex,
+) Step.ExtendedMakeError!void {
+    const gf = opt_gf orelse return;
+    const graph = maker.graph;
+    const io = graph.io;
+    // const conf = &maker.scanned_config.configuration;
+    const name = "compile_commands.json";
+    const step = maker.stepByIndex(asking_step);
+    // Do the thing
+    const fh = out_path.root_dir.handle.createFile(
+        io,
+        try Dir.path.join(arena, &.{ out_path.sub_path, name }),
+        .{},
+    ) catch {
+        return step.fail(maker, "Unable to create merged file", .{});
+    };
+    defer fh.close(io);
+    var wbuf: [1024]u8 = undefined;
+    var fhw = fh.writer(io, &wbuf);
+    fhw.interface.writeByte('[') catch {
+        return step.fail(maker, "Failure writing [", .{});
+    };
+
+    if (conf_comp.fragments_dir.value) |frag_dir_lpi| {
+        const frag_dir_fp = try maker.resolveLazyPathIndex(arena, frag_dir_lpi, asking_step);
+        const fragment_dir_real = frag_dir_fp.root_dir.handle.openDir(io, frag_dir_fp.sub_path, .{ .iterate = true }) catch {
+            return step.fail(maker, "Couldn't open dir", .{});
+        };
+        defer fragment_dir_real.close(io);
+        var diter = fragment_dir_real.iterate();
+
+        var need_comma: bool = false;
+        while (diter.next(io) catch return step.fail(maker, "Iter fail", .{})) |entry| {
+            if (need_comma) {
+                fhw.interface.writeByte(',') catch {
+                    return step.fail(maker, "Failure writing ,", .{});
+                };
+            }
+            // Should only be fragment files in our temp dir since we have exclusive ownership
+            assert(entry.kind == .file);
+            const fragment_fh = fragment_dir_real.openFile(io, entry.name, .{}) catch {
+                return step.fail(maker, "Can't open: {s}", .{entry.name});
+            };
+            var rdbuf: [1024]u8 = undefined;
+            var fragment_fr = fragment_fh.reader(io, &rdbuf);
+
+            // Stream the entire fragment into the output file, stripping the newline chars + comma at the end since
+            // we're manually handling comma separation in the merged JSON ourselves
+            var written: usize = 0;
+            while (true) {
+                fragment_fr.interface.fill(rdbuf.len) catch |e| switch (e) {
+                    error.EndOfStream => {
+                        const slice = std.mem.trimEnd(u8, fragment_fr.interface.buffered(), "\r\n,");
+                        fhw.interface.writeAll(slice) catch {
+                            return step.fail(maker, "Write all failure", .{});
+                        };
+                        break;
+                    },
+                    else => return step.fail(maker, "Writer err: {t}", .{e}),
+                };
+                fhw.interface.writeAll(fragment_fr.interface.buffered()) catch {
+                    return step.fail(maker, "Write all failure", .{});
+                };
+                written += fragment_fr.interface.buffered().len;
+                fragment_fr.interface.tossBuffered();
+            }
+            // If for some reason we get an output file with no JSON content (newlines/comma only), we will form invalid JSON by having "{...},,"".
+            // There should be no way for this to happen, so make sure of that in debug mode.
+            assert(written > 0);
+            need_comma = true;
+        }
+    }
+    fhw.interface.writeByte(']') catch {
+        return step.fail(maker, "Fail ]", .{});
+    };
+    fhw.interface.flush() catch {
+        return step.fail(maker, "Fail flush", .{});
+    };
+
+    const compdb_path = try out_path.join(graph.arena, name);
+    maker.generatedPath(gf).* = compdb_path;
 }
 
 /// List of importable modules in a compilation's module graph, including
@@ -162,7 +256,7 @@ fn generateCSourceFileCompdbEntryPath(
         const dir = try maker.resolveLazyPathIndexAbs(arena, fdir, asking_step);
         const basename = Dir.path.basename(c_source_file_path);
         const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));
-        return try Dir.path.join(arena, &.{dir, try allocPrint(arena,"{s}-{s}", .{ basename, hash } )});
+        return try Dir.path.join(arena, &.{ dir, try allocPrint(arena, "{s}-{s}", .{ basename, hash }) });
     } else return null;
 }
 
@@ -440,19 +534,19 @@ fn lowerZigArgs(
                         const c_source_file = c_source_file_index.get(conf);
                         const c_source_file_path = try maker.resolveLazyPathIndexAbs(arena, c_source_file.file, compile_index);
                         const c_source_file_compdb_entry_path = try generateCSourceFileCompdbEntryPath(
-                            &conf_comp, 
+                            &conf_comp,
                             arena,
                             maker,
                             compile_index,
                             c_source_file_path,
-                        ); 
+                        );
 
                         if (prev_has_cflags or c_source_file.args.slice.len != 0) {
                             try zig_args.ensureUnusedCapacity(gpa, 2 + c_source_file.args.slice.len);
                             zig_args.appendAssumeCapacity("-cflags");
                             if (c_source_file_compdb_entry_path) |compdb_entry_path| {
                                 try zig_args.ensureUnusedCapacity(gpa, 1);
-                                zig_args.appendAssumeCapacity(try allocPrint(arena,"-MJ{s}", .{compdb_entry_path}));
+                                zig_args.appendAssumeCapacity(try allocPrint(arena, "-MJ{s}", .{compdb_entry_path}));
                             }
                             for (c_source_file.args.slice) |arg| {
                                 zig_args.appendAssumeCapacity(arg.slice(conf));
@@ -460,14 +554,14 @@ fn lowerZigArgs(
                             zig_args.appendAssumeCapacity("--");
                         } else if (c_source_file_compdb_entry_path) |compdb_entry_path| {
                             try zig_args.append(gpa, "-cflags");
-                            try zig_args.append(gpa, try allocPrint(arena,"-MJ{s}", .{compdb_entry_path}));
+                            try zig_args.append(gpa, try allocPrint(arena, "-MJ{s}", .{compdb_entry_path}));
                             try zig_args.append(gpa, "--");
                         }
 
                         prev_has_cflags = if (c_source_file_compdb_entry_path) |_|
-                                true
-                            else
-                                (c_source_file.args.slice.len != 0);
+                            true
+                        else
+                            (c_source_file.args.slice.len != 0);
 
                         if (c_source_file.flags.lang.get()) |lang|
                             (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", lang.clangIdentifier() };

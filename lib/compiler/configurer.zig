@@ -799,6 +799,7 @@ fn serialize(b: *std.Build, wc: *Configuration.Wip, writer: *Io.Writer) !void {
                                 .generated_h = c.generated_h != .none,
                                 .incremental = .init(c.incremental),
                                 .fragments_dir = c.fragments_dir != null,
+                                .generated_compdb = c.generated_compdb != .none,
                             },
                             .root_module = try s.addModule(c.root_module),
                             .root_name = try wc.addString(c.name),
@@ -856,6 +857,7 @@ fn serialize(b: *std.Build, wc: *Configuration.Wip, writer: *Io.Writer) !void {
                             .fragments_dir = .{
                                 .value = try s.addOptionalLazyPath(if (c.fragments_dir) |fd| fd.getDirectory() else null),
                             },
+                            .generated_compdb = .{ .value = c.generated_compdb.unwrap() },
                         });
                     },
                     .install_artifact => e: {

@@ -254,6 +254,7 @@ generated_h: Configuration.OptionalGeneratedFileIndex = .none,
 // compdb: ?CompDb = null,
 
 fragments_dir: ?*Step.WriteFile = null,
+generated_compdb: Configuration.OptionalGeneratedFileIndex = .none,
 
 // pub const CompDb = struct {
 //     /// Directory to place compile_commands.json fragements generated with -MJ during C file compilation
@@ -781,6 +782,11 @@ pub fn getEmittedLlvmIr(compile: *Compile) LazyPath {
 /// Returns the path to the generated LLVM BC.
 pub fn getEmittedLlvmBc(compile: *Compile) LazyPath {
     return compile.getEmittedFileGeneric(&compile.generated_llvm_bc);
+}
+
+/// Returns the path to the generated compdb file.
+pub fn getEmittedCompdb(compile: *Compile) LazyPath {
+    return compile.getEmittedFileGeneric(&compile.generated_compdb);
 }
 
 pub fn setExecCmd(compile: *Compile, args: []const ?[]const u8) void {
