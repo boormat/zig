@@ -47,7 +47,7 @@ debug_stack_frames_count: u8 = 8,
 /// can be accessed as a LazyPath using Build.getMergedCompileCommandsJson.
 /// For per Compile step compile_commands.json, use the option "compdb" in:
 ///     Build.add[Executable, Library, Object, Test]
-enable_compdb: bool = false,
+//enable_compdb: bool = false,
 /// Experimental. Use system Darling installation to run cross compiled macOS build artifacts.
 enable_darling: bool = false,
 /// Use system QEMU installation to run cross compiled foreign architecture build artifacts.
@@ -389,7 +389,7 @@ fn createChild(
         .named_lazy_paths = .empty,
         .pkg_hash = pkg_hash,
         .available_deps = pkg_deps,
-        .enable_compdb = parent.enable_compdb,
+        // .enable_compdb = parent.enable_compdb,
         // .compdb_step = parent.compdb_step,
     };
     try child.top_level_steps.put(arena, child.install_tls.step.name, &child.install_tls);
@@ -723,14 +723,10 @@ pub const ExecutableOptions = struct {
     /// Can be set regardless of target. The `.manifest` file will be ignored
     /// if the target object format does not support embedded manifests.
     win32_manifest: ?LazyPath = null,
-
-    /// Generate a compile_commands.json file for compiled C sources
-    /// If not set, defaults to Build.enable_compdb
-    enable_compdb: ?bool = null,
 };
 
 pub fn addExecutable(b: *Build, options: ExecutableOptions) *Step.Compile {
-    const ret: *Step.Compile = .create(b, .{
+    return .create(b, .{
         .name = options.name,
         .root_module = options.root_module,
         .version = options.version,
@@ -741,14 +737,7 @@ pub fn addExecutable(b: *Build, options: ExecutableOptions) *Step.Compile {
         .use_lld = options.use_lld,
         .zig_lib_dir = options.zig_lib_dir,
         .win32_manifest = options.win32_manifest,
-        .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-    // if (ret.compdb) |cdb| {
-    //     const merge_step = b.getOrCreateCompileCommandsStep();
-    //     merge_step.step.dependOn(&ret.step);
-    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    // }
-    return ret;
 }
 
 pub const ObjectOptions = struct {
@@ -758,13 +747,10 @@ pub const ObjectOptions = struct {
     use_llvm: ?bool = null,
     use_lld: ?bool = null,
     zig_lib_dir: ?LazyPath = null,
-    /// Generate a compile_commands.json file for compiled C sources
-    /// If not set, defaults to Build.enable_compdb
-    enable_compdb: ?bool = null,
 };
 
 pub fn addObject(b: *Build, options: ObjectOptions) *Step.Compile {
-    const ret: *Step.Compile = .create(b, .{
+    return .create(b, .{
         .name = options.name,
         .root_module = options.root_module,
         .kind = .obj,
@@ -772,14 +758,7 @@ pub fn addObject(b: *Build, options: ObjectOptions) *Step.Compile {
         .use_llvm = options.use_llvm,
         .use_lld = options.use_lld,
         .zig_lib_dir = options.zig_lib_dir,
-        .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-    // if (ret.compdb) |cdb| {
-    //     const merge_step = b.getOrCreateCompileCommandsStep();
-    //     merge_step.step.dependOn(&ret.step);
-    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    // }
-    return ret;
 }
 
 pub const LibraryOptions = struct {
@@ -799,13 +778,10 @@ pub const LibraryOptions = struct {
     win32_manifest: ?LazyPath = null,
     /// Win32 module definition file (.def).
     win32_module_definition: ?LazyPath = null,
-    /// Generate a compile_commands.json file for compiled C sources
-    /// If not set, defaults to Build.enable_compdb
-    enable_compdb: ?bool = null,
 };
 
 pub fn addLibrary(b: *Build, options: LibraryOptions) *Step.Compile {
-    const ret: *Step.Compile = .create(b, .{
+    return .create(b, .{
         .name = options.name,
         .root_module = options.root_module,
         .kind = .lib,
@@ -817,14 +793,7 @@ pub fn addLibrary(b: *Build, options: LibraryOptions) *Step.Compile {
         .zig_lib_dir = options.zig_lib_dir,
         .win32_manifest = options.win32_manifest,
         .win32_module_definition = options.win32_module_definition,
-        .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-    // if (ret.compdb) |cdb| {
-    //     const merge_step = b.getOrCreateCompileCommandsStep();
-    //     merge_step.step.dependOn(&ret.step);
-    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    // }
-    return ret;
 }
 
 pub const TestOptions = struct {
@@ -840,9 +809,6 @@ pub const TestOptions = struct {
     /// The object must be linked separately.
     /// Usually used in conjunction with a custom `test_runner`.
     emit_object: bool = false,
-    /// Generate a compile_commands.json file for compiled C sources
-    /// If not set, defaults to Build.enable_compdb
-    enable_compdb: ?bool = null,
 };
 
 /// Creates an executable containing unit tests.
@@ -854,7 +820,7 @@ pub const TestOptions = struct {
 /// two steps are separated because they are independently configured and
 /// cached.
 pub fn addTest(b: *Build, options: TestOptions) *Step.Compile {
-    const ret: *Step.Compile = .create(b, .{
+    return .create(b, .{
         .name = options.name,
         .kind = if (options.emit_object) .test_obj else .@"test",
         .root_module = options.root_module,
@@ -864,15 +830,7 @@ pub fn addTest(b: *Build, options: TestOptions) *Step.Compile {
         .use_llvm = options.use_llvm,
         .use_lld = options.use_lld,
         .zig_lib_dir = options.zig_lib_dir,
-        .enable_compdb = options.enable_compdb orelse b.enable_compdb,
     });
-
-    // if (ret.compdb) |cdb| {
-    //     const merge_step = b.getOrCreateCompileCommandsStep();
-    //     merge_step.step.dependOn(&ret.step);
-    //     merge_step.addFragmentDir(b, cdb.fragments_dir.getDirectory());
-    // }
-    return ret;
 }
 
 pub const AssemblyOptions = struct {

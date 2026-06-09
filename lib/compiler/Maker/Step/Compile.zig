@@ -75,10 +75,8 @@ pub fn make(
         try updateGeneratedFile(maker, arena, &conf_comp, output_dir, &target, conf_comp.generated_llvm_ir.value, .llvm_ir);
         try updateGeneratedFile(maker, arena, &conf_comp, output_dir, &target, conf_comp.generated_llvm_bc.value, .llvm_bc);
 
-        // Merge compilation DB
-        mergeCompDb(maker, arena, compile_index, &conf_comp, output_dir, conf_comp.generated_compdb.value) catch |e| {
-            std.debug.panic("GOT A COMPDB ERROR: {t}", .{e});
-        };
+        // Merge JSON fragment files into single JSON
+        try mergeCompDbFragments(maker, arena, compile_index, &conf_comp, output_dir, conf_comp.compdb_merged_json.value);
     }
 
     if (conf_comp.flags3.kind == .lib and conf_comp.flags2.linkage == .dynamic and
@@ -123,7 +121,7 @@ fn updateGeneratedFile(
     maker.generatedPath(gf).* = try out_path.join(graph.arena, name);
 }
 
-fn mergeCompDb(
+fn mergeCompDbFragments(
     maker: *Maker,
     arena: Allocator,
     asking_step: Configuration.Step.Index,
@@ -134,78 +132,77 @@ fn mergeCompDb(
     const gf = opt_gf orelse return;
     const graph = maker.graph;
     const io = graph.io;
-    // const conf = &maker.scanned_config.configuration;
     const name = "compile_commands.json";
     const step = maker.stepByIndex(asking_step);
-    // Do the thing
+
     const fh = out_path.root_dir.handle.createFile(
         io,
         try Dir.path.join(arena, &.{ out_path.sub_path, name }),
         .{},
-    ) catch {
-        return step.fail(maker, "Unable to create merged file", .{});
+    ) catch |e| {
+        return step.fail(maker, "Unable to created compile_commands.json: {t}", .{e});
     };
     defer fh.close(io);
     var wbuf: [1024]u8 = undefined;
     var fhw = fh.writer(io, &wbuf);
-    fhw.interface.writeByte('[') catch {
-        return step.fail(maker, "Failure writing [", .{});
+    fhw.interface.writeByte('[') catch |e| {
+        return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e});
     };
 
-    if (conf_comp.fragments_dir.value) |frag_dir_lpi| {
-        const frag_dir_fp = try maker.resolveLazyPathIndex(arena, frag_dir_lpi, asking_step);
-        const fragment_dir_real = frag_dir_fp.root_dir.handle.openDir(io, frag_dir_fp.sub_path, .{ .iterate = true }) catch {
-            return step.fail(maker, "Couldn't open dir", .{});
-        };
-        defer fragment_dir_real.close(io);
-        var diter = fragment_dir_real.iterate();
+    // Optional generated file existing implies that this tmp file directory must also exist
+    const frag_dir_lpi = conf_comp.compdb_fragments_dir.value.?;
+    const frag_dir_fp = try maker.resolveLazyPathIndex(arena, frag_dir_lpi, asking_step);
+    const fragment_dir_real = frag_dir_fp.root_dir.handle.openDir(io, frag_dir_fp.sub_path, .{ .iterate = true }) catch |e| {
+        return step.fail(maker, "Couldn't open fragment temp dir: {s} {t}", .{ frag_dir_fp.sub_path, e });
+    };
+    defer fragment_dir_real.close(io);
+    var diter = fragment_dir_real.iterate();
 
-        var need_comma: bool = false;
-        while (diter.next(io) catch return step.fail(maker, "Iter fail", .{})) |entry| {
-            if (need_comma) {
-                fhw.interface.writeByte(',') catch {
-                    return step.fail(maker, "Failure writing ,", .{});
-                };
-            }
-            // Should only be fragment files in our temp dir since we have exclusive ownership
-            assert(entry.kind == .file);
-            const fragment_fh = fragment_dir_real.openFile(io, entry.name, .{}) catch {
-                return step.fail(maker, "Can't open: {s}", .{entry.name});
+    var need_comma: bool = false;
+    while (diter.next(io) catch |e1| return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e1})) |entry| {
+        if (need_comma) {
+            fhw.interface.writeByte(',') catch |e| {
+                return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e});
             };
-            var rdbuf: [1024]u8 = undefined;
-            var fragment_fr = fragment_fh.reader(io, &rdbuf);
-
-            // Stream the entire fragment into the output file, stripping the newline chars + comma at the end since
-            // we're manually handling comma separation in the merged JSON ourselves
-            var written: usize = 0;
-            while (true) {
-                fragment_fr.interface.fill(rdbuf.len) catch |e| switch (e) {
-                    error.EndOfStream => {
-                        const slice = std.mem.trimEnd(u8, fragment_fr.interface.buffered(), "\r\n,");
-                        fhw.interface.writeAll(slice) catch {
-                            return step.fail(maker, "Write all failure", .{});
-                        };
-                        break;
-                    },
-                    else => return step.fail(maker, "Writer err: {t}", .{e}),
-                };
-                fhw.interface.writeAll(fragment_fr.interface.buffered()) catch {
-                    return step.fail(maker, "Write all failure", .{});
-                };
-                written += fragment_fr.interface.buffered().len;
-                fragment_fr.interface.tossBuffered();
-            }
-            // If for some reason we get an output file with no JSON content (newlines/comma only), we will form invalid JSON by having "{...},,"".
-            // There should be no way for this to happen, so make sure of that in debug mode.
-            assert(written > 0);
-            need_comma = true;
         }
+        // Should only be fragment files in our temp dir since we have exclusive ownership
+        assert(entry.kind == .file);
+        const fragment_fh = fragment_dir_real.openFile(io, entry.name, .{}) catch |e| {
+            return step.fail(maker, "Can't open fragment: {s} {t}", .{ entry.name, e });
+        };
+        var rdbuf: [1024]u8 = undefined;
+        var fragment_fr = fragment_fh.reader(io, &rdbuf);
+
+        // Stream the entire fragment into the output file, stripping the newline chars + comma at the end since
+        // we're manually handling comma separation in the merged JSON ourselves
+        var written: usize = 0;
+        while (true) {
+            fragment_fr.interface.fill(rdbuf.len) catch |e| switch (e) {
+                error.EndOfStream => {
+                    const slice = std.mem.trimEnd(u8, fragment_fr.interface.buffered(), "\r\n,");
+                    fhw.interface.writeAll(slice) catch |e2| {
+                        return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e2});
+                    };
+                    break;
+                },
+                else => return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e}),
+            };
+            fhw.interface.writeAll(fragment_fr.interface.buffered()) catch |e| {
+                return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e});
+            };
+            written += fragment_fr.interface.buffered().len;
+            fragment_fr.interface.tossBuffered();
+        }
+        // If for some reason we get an output file with no JSON content (newlines/comma only), we will form invalid JSON by having "{...},,"".
+        // There should be no way for this to happen, so make sure of that in debug mode.
+        assert(written > 0);
+        need_comma = true;
     }
-    fhw.interface.writeByte(']') catch {
-        return step.fail(maker, "Fail ]", .{});
+    fhw.interface.writeByte(']') catch |e| {
+        return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e});
     };
-    fhw.interface.flush() catch {
-        return step.fail(maker, "Fail flush", .{});
+    fhw.interface.flush() catch |e| {
+        return step.fail(maker, "Unable to write compile_commands.json: {t}", .{e});
     };
 
     const compdb_path = try out_path.join(graph.arena, name);
@@ -252,7 +249,7 @@ fn generateCSourceFileCompdbEntryPath(
     asking_step: Configuration.Step.Index,
     c_source_file_path: []const u8,
 ) !?[]const u8 {
-    if (conf_comp.fragments_dir.value) |fdir| {
+    if (conf_comp.compdb_fragments_dir.value) |fdir| {
         const dir = try maker.resolveLazyPathIndexAbs(arena, fdir, asking_step);
         const basename = Dir.path.basename(c_source_file_path);
         const hash = std.fmt.hex(CityHash64.hash(c_source_file_path));

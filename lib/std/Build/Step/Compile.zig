@@ -250,18 +250,8 @@ generated_llvm_bc: Configuration.OptionalGeneratedFileIndex = .none,
 generated_llvm_ir: Configuration.OptionalGeneratedFileIndex = .none,
 generated_h: Configuration.OptionalGeneratedFileIndex = .none,
 
-/// Used to generate compile_commands.json, see Options.enable_compdb
-// compdb: ?CompDb = null,
-
-fragments_dir: ?*Step.WriteFile = null,
-generated_compdb: Configuration.OptionalGeneratedFileIndex = .none,
-
-// pub const CompDb = struct {
-//     /// Directory to place compile_commands.json fragements generated with -MJ during C file compilation
-//     fragments_dir: *Step.WriteFile,
-//     /// Step to merge all compile_commands.json fragments into output file
-//     merge_step: *Step.CompileCommands,
-// };
+compdb_fragments_dir: ?*Step.WriteFile = null,
+compdb_merged_json: Configuration.OptionalGeneratedFileIndex = .none,
 
 pub const ExpectedCompileErrors = union(enum) {
     contains: []const u8,
@@ -304,9 +294,6 @@ pub const Options = struct {
     win32_module_definition: ?LazyPath = null,
     /// (Darwin) Path to entitlements file
     entitlements: ?LazyPath = null,
-    /// Whether or not during the make phase this compile step should genereate
-    /// compile_commands.json from fragements created using the flag -MJ
-    enable_compdb: bool = false,
 };
 
 pub const Kind = Configuration.Step.Compile.Kind;
@@ -460,13 +447,6 @@ pub fn create(owner: *std.Build, options: Options) *Compile {
     //         .merge_step = merge_step,
     //     };
     // }
-
-    if (options.enable_compdb) {
-        // Compile step depends on temporary directory to exist so fragements can be written there
-        const dir_wf: *Step.WriteFile = owner.addTempFiles();
-        compile.step.dependOn(&dir_wf.step);
-        compile.fragments_dir = dir_wf;
-    }
 
     if (options.zig_lib_dir) |lp| {
         compile.zig_lib_dir = lp.dupe(graph);
@@ -784,9 +764,16 @@ pub fn getEmittedLlvmBc(compile: *Compile) LazyPath {
     return compile.getEmittedFileGeneric(&compile.generated_llvm_bc);
 }
 
-/// Returns the path to the generated compdb file.
-pub fn getEmittedCompdb(compile: *Compile) LazyPath {
-    return compile.getEmittedFileGeneric(&compile.generated_compdb);
+/// Returns the path to the compile commands JSON file
+pub fn getCompileCommandsJson(compile: *Compile) LazyPath {
+    if (compile.compdb_fragments_dir) |_| {} else {
+        const b = compile.step.owner;
+        // Compile step depends on temporary directory to exist so fragements can be written there
+        const dir_wf: *Step.WriteFile = b.addTempFiles();
+        compile.step.dependOn(&dir_wf.step);
+        compile.compdb_fragments_dir = dir_wf;
+    }
+    return compile.getEmittedFileGeneric(&compile.compdb_merged_json);
 }
 
 pub fn setExecCmd(compile: *Compile, args: []const ?[]const u8) void {
