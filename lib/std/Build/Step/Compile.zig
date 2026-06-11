@@ -433,21 +433,6 @@ pub fn create(owner: *std.Build, options: Options) *Compile {
         .use_new_linker = null,
     };
 
-    // if (options.enable_compdb) {
-    //     // Compile step depends on temporary directory to exist so fragements can be written there
-    //     const dir_wf: *Step.WriteFile = owner.addTempFiles();
-    //     compile.step.dependOn(&dir_wf.step);
-
-    //     // compile_commands.json generation step depends on compile step to ensure fragments have been created
-    //     const merge_step: *Step.CompileCommands = .create(owner);
-    //     merge_step.step.dependOn(&compile.step);
-    //     merge_step.addFragmentDir(owner, dir_wf.getDirectory());
-    //     compile.compdb = .{
-    //         .fragments_dir = dir_wf,
-    //         .merge_step = merge_step,
-    //     };
-    // }
-
     if (options.zig_lib_dir) |lp| {
         compile.zig_lib_dir = lp.dupe(graph);
         lp.addStepDependencies(&compile.step);
@@ -484,16 +469,6 @@ pub fn create(owner: *std.Build, options: Options) *Compile {
 
     return compile;
 }
-
-/// Returns a LazyPath to the compile_commands.json file for this Compile step if it was enabled
-/// with Options.compdb during creation.
-/// Returns null otherwise.
-// pub fn getCompileCommandsJson(cs: *Compile) ?LazyPath {
-//     return if (cs.compdb) |cdb|
-//         cdb.merge_step.getMergedJson()
-//     else
-//         null;
-// }
 
 /// Marks the specified header for installation alongside this artifact.
 /// When a module links with this artifact, all headers marked for installation are added to that

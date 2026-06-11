@@ -42,12 +42,6 @@ debug_log_scopes: []const []const u8 = &.{},
 /// Set to 0 to disable stack collection.
 debug_stack_frames_count: u8 = 8,
 
-/// Experimental. Use -MJ flag when compiling C files to generate compile_commands.json file.
-/// This ensures ALL C sources within the build graph are reflected in a single compile_commands.json that
-/// can be accessed as a LazyPath using Build.getMergedCompileCommandsJson.
-/// For per Compile step compile_commands.json, use the option "compdb" in:
-///     Build.add[Executable, Library, Object, Test]
-//enable_compdb: bool = false,
 /// Experimental. Use system Darling installation to run cross compiled macOS build artifacts.
 enable_darling: bool = false,
 /// Use system QEMU installation to run cross compiled foreign architecture build artifacts.
@@ -69,9 +63,6 @@ named_lazy_paths: std.array_hash_map.String(LazyPath),
 pkg_hash: []const u8,
 /// A mapping from dependency names to package hashes.
 available_deps: AvailableDeps,
-
-/// Optional top level step for merging ALL Step.Compile's fragments into a single compile_commands.json
-// compdb_step: ?*Step.CompileCommands = null,
 
 pub const ReleaseMode = enum {
     off,
@@ -389,8 +380,6 @@ fn createChild(
         .named_lazy_paths = .empty,
         .pkg_hash = pkg_hash,
         .available_deps = pkg_deps,
-        // .enable_compdb = parent.enable_compdb,
-        // .compdb_step = parent.compdb_step,
     };
     try child.top_level_steps.put(arena, child.install_tls.step.name, &child.install_tls);
     try child.top_level_steps.put(arena, child.uninstall_tls.step.name, &child.uninstall_tls);
@@ -697,15 +686,6 @@ fn hashUserInputOptionsMap(allocator: Allocator, user_input_options: UserInputOp
 /// Related: `Module.addOptions`.
 pub fn addOptions(b: *Build) *Step.Options {
     return Step.Options.create(b);
-}
-
-fn getOrCreateCompileCommandsStep(b: *Build) *Step.CompileCommands {
-    if (b.compdb_step) |cdb| {
-        return cdb;
-    } else {
-        b.compdb_step = .create(b);
-        return b.compdb_step.?;
-    }
 }
 
 pub const ExecutableOptions = struct {
@@ -1121,18 +1101,6 @@ pub fn getInstallStep(b: *Build) *Step {
 pub fn getUninstallStep(b: *Build) *Step {
     return &b.uninstall_tls.step;
 }
-
-/// Returns a LazyPath to the merged compile_commands.json file for ALL
-/// Compile steps with compile_commands export enabled via:
-/// - Per Compile step with Options.compdb
-/// - Whole build graph with Build.enable_compdb
-/// Returns null otherwise.
-// pub fn getMergedCompileCommandsJson(b: *Build) ?LazyPath {
-//     return if (b.compdb_step) |cdb|
-//         cdb.getMergedJson()
-//     else
-//         null;
-// }
 
 /// Creates a configuration option to be passed to the build.zig script.
 /// When a user directly runs `zig build`, they can set these options with `-D` arguments.

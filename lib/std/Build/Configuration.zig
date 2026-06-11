@@ -1045,7 +1045,6 @@ pub const Step = extern struct {
         pub fn rootModuleTarget(compile: *const Compile, c: *const Configuration) TargetQuery {
             return compile.root_module.get(c).resolved_target.get(c).?.result.get(c);
         }
-
     };
 
     pub const CheckFile = struct {

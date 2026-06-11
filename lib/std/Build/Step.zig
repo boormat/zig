@@ -56,7 +56,6 @@ pub fn Type(comptime tag: Tag) type {
         .translate_c => TranslateC,
         .update_source_files => UpdateSourceFiles,
         .write_file => WriteFile,
-	// TODO: .compile_commands
     };
 }
 
