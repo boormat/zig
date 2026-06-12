@@ -539,10 +539,12 @@ fn lowerZigArgs(
                         );
 
                         if (prev_has_cflags or c_source_file.args.slice.len != 0) {
-                            try zig_args.ensureUnusedCapacity(gpa, 2 + c_source_file.args.slice.len);
+                            var total_arg_count: usize = 2 + c_source_file.args.slice.len;
+                            if(c_source_file_compdb_entry_path) |_| total_arg_count += 1;
+                            try zig_args.ensureUnusedCapacity(gpa, total_arg_count);
+                            
                             zig_args.appendAssumeCapacity("-cflags");
                             if (c_source_file_compdb_entry_path) |compdb_entry_path| {
-                                try zig_args.ensureUnusedCapacity(gpa, 1);
                                 zig_args.appendAssumeCapacity(try allocPrint(arena, "-MJ{s}", .{compdb_entry_path}));
                             }
                             for (c_source_file.args.slice) |arg| {
@@ -575,31 +577,55 @@ fn lowerZigArgs(
                         if (!my_responsibility) break :l;
 
                         const c_source_files = c_source_files_index.get(conf);
-
-                        if (prev_has_cflags or c_source_files.args.slice.len != 0) {
-                            try zig_args.ensureUnusedCapacity(gpa, 2 + c_source_files.args.slice.len);
-                            zig_args.appendAssumeCapacity("-cflags");
-                            for (c_source_files.args.slice) |arg| {
-                                zig_args.appendAssumeCapacity(arg.slice(conf));
-                            }
-                            zig_args.appendAssumeCapacity("--");
-                        }
-                        prev_has_cflags = (c_source_files.args.slice.len != 0);
-
-                        if (c_source_files.flags.lang.get()) |lang|
-                            (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", lang.clangIdentifier() };
-
                         const root_path = try maker.resolveLazyPathIndexAbs(arena, c_source_files.root, compile_index);
-                        try zig_args.ensureUnusedCapacity(gpa, c_source_files.sub_paths.slice.len);
+
+                        // TODO: Iterating over each file is a workaround to an issue where passing -MJ as a flag
+                        //       for multiple files doesn't correctly generate multiple compdb entries, see:
+                        //       https://github.com/ziglang/zig/issues/9323
+                        //       Otherwise, it would be more correct to apply all the flags to the group of files
+                        //       rather than appending them per file.
                         for (c_source_files.sub_paths.slice) |sub_path| {
-                            zig_args.appendAssumeCapacity(try Dir.path.join(arena, &.{
+                            const c_source_file_path = try Dir.path.join(arena, &.{
                                 root_path, sub_path.slice(conf),
-                            }));
+                            });
+                            const c_source_file_compdb_entry_path = try generateCSourceFileCompdbEntryPath(
+                                &conf_comp,
+                                arena,
+                                maker,
+                                compile_index,
+                                c_source_file_path,
+                            );
+                            
+                            if (prev_has_cflags or c_source_files.args.slice.len != 0) {
+                                var total_arg_count: usize = 2 + c_source_files.args.slice.len;
+                                if(c_source_file_compdb_entry_path) |_| total_arg_count += 1;
+                                try zig_args.ensureUnusedCapacity(gpa, total_arg_count);
+                                zig_args.appendAssumeCapacity("-cflags");
+                                if (c_source_file_compdb_entry_path) |compdb_entry_path| {
+                                    zig_args.appendAssumeCapacity(try allocPrint(arena, "-MJ{s}", .{compdb_entry_path}));
+                                }
+                                for (c_source_files.args.slice) |arg| {
+                                    zig_args.appendAssumeCapacity(arg.slice(conf));
+                                }
+                                zig_args.appendAssumeCapacity("--");
+                            } else if (c_source_file_compdb_entry_path) |compdb_entry_path| {
+                                try zig_args.append(gpa, "-cflags");
+                                try zig_args.append(gpa, try allocPrint(arena, "-MJ{s}", .{compdb_entry_path}));
+                                try zig_args.append(gpa, "--");
+                            }
+                            prev_has_cflags = if (c_source_file_compdb_entry_path) |_|
+                                    true
+                                else
+                                    (c_source_files.args.slice.len != 0);
+
+                            if (c_source_files.flags.lang.get()) |lang|
+                                (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", lang.clangIdentifier() };
+                            
+                            try zig_args.append(gpa, c_source_file_path);
+
+                            if (c_source_files.flags.lang != .default)
+                                (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", "none" };
                         }
-
-                        if (c_source_files.flags.lang != .default)
-                            (try zig_args.addManyAsArray(gpa, 2)).* = .{ "-x", "none" };
-
                         total_linker_objects += c_source_files.sub_paths.slice.len;
                     },
 
