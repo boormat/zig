@@ -1,43 +1,5 @@
 const std = @import("std");
 
-// const test_targets: []const JsonTestTarget = &.{
-//     // Simple test cases ensuring flags + files are captured as expected
-
-//     // Empty (no C sources) compile_commands.json, returns a compile_commands.json of "[]"
-//     .{
-//         .name = "exe_empty",
-//         .kind = .exe,
-//         .add_c_source = null,
-//         .add_c_source_flags = &.{},
-//         .add_c_sources = &.{},
-//         .add_c_sources_flags = &.{},
-//     },
-//     .{
-//         .name = "lib_empty",
-//         .kind = .lib,
-//         .add_c_source = null,
-//         .add_c_source_flags = &.{},
-//         .add_c_sources = &.{},
-//         .add_c_sources_flags = &.{},
-//     },
-//     .{
-//         .name = "obj_empty",
-//         .kind = .obj,
-//         .add_c_source = null,
-//         .add_c_source_flags = &.{},
-//         .add_c_sources = &.{},
-//         .add_c_sources_flags = &.{},
-//     },
-//     .{
-//         .name = "test_empty",
-//         .kind = .@"test",
-//         .add_c_source = null,
-//         .add_c_source_flags = &.{},
-//         .add_c_sources = &.{},
-//         .add_c_sources_flags = &.{},
-//     },
-// };
-
 pub fn build(b: *std.Build) !void {
     const optimize: std.builtin.OptimizeMode = .Debug;
 
@@ -80,14 +42,6 @@ pub fn build(b: *std.Build) !void {
         .flags = &.{"-Wall"},
     });
     const cc_lib = lib.getCompileCommandsJson();
-
-    //         .name = "test",
-    //         .kind = .@"test",
-    //         .add_c_source = "bar.c",
-    //         .add_c_source_flags = &.{"-Werror"},
-    //         .add_c_sources = &.{"foo.c"},
-    //         .add_c_sources_flags = &.{},
-    //     },
 
     const obj = b.addObject(.{
         .name = "cdb_obj",
@@ -139,10 +93,10 @@ pub fn build(b: *std.Build) !void {
 
     const test_step = b.step("test", "Test it");
     b.default_step = test_step;
-    test_step.dependOn(addCheck(b, check_exe, b.path("expected.json"), cc_exe));
-    test_step.dependOn(addCheck(b, check_exe, b.path("expected.json"), cc_lib));
-    test_step.dependOn(addCheck(b, check_exe, b.path("expected.json"), cc_obj));
-    test_step.dependOn(addCheck(b, check_exe, b.path("expected.json"), cc_test));
+    test_step.dependOn(addCheck(b, check_exe, b.path("exe_expected.json"), cc_exe));
+    test_step.dependOn(addCheck(b, check_exe, b.path("lib_expected.json"), cc_lib));
+    test_step.dependOn(addCheck(b, check_exe, b.path("obj_expected.json"), cc_obj));
+    test_step.dependOn(addCheck(b, check_exe, b.path("test_expected.json"), cc_test));
 }
 
 fn addCheck(
