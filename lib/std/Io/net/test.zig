@@ -267,17 +267,17 @@ test "listen on a unix socket, send bytes, receive bytes" {
     defer server.socket.close(io);
 
     const S = struct {
-        fn clientFn(path: []const u8) !void {
+        fn clientFn(client_io: Io, path: []const u8) !void {
             const server_path: net.UnixAddress = try .init(path);
-            var stream = try server_path.connect(io);
-            defer stream.close(io);
+            var stream = try server_path.connect(client_io);
+            defer stream.close(client_io);
 
-            var stream_writer = stream.writer(io, &.{});
+            var stream_writer = stream.writer(client_io, &.{});
             try stream_writer.interface.writeAll("Hello world!");
         }
     };
 
-    var client_task = io.concurrent(S.clientFn, .{socket_path}) catch |err| switch (err) {
+    var client_task = io.concurrent(S.clientFn, .{ io, socket_path }) catch |err| switch (err) {
         error.ConcurrencyUnavailable => return error.SkipZigTest,
     };
     defer client_task.cancel(io) catch {};
