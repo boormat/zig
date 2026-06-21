@@ -51,6 +51,8 @@ export fn zig_five_integers(a: i32, b: i32, c: i32, d: i32, e: i32) void {
 
 test "integers" {
     if (builtin.cpu.arch.isMIPS64()) return error.SkipZigTest;
+    if (builtin.zig_backend == .stage2_x86_64 and std.lang.CallingConvention.c == .x86_64_sysv)
+        return error.SkipZigTest; // #35910
 
     c_u8(0xff);
     c_u16(0xfffe);
