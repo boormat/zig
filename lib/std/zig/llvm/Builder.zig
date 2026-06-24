@@ -937,6 +937,7 @@ pub const Attribute = union(Kind) {
     // Parameter Attributes
     zeroext,
     signext,
+    noext,
     inreg,
     byval: Type,
     byref: Type,
@@ -947,6 +948,7 @@ pub const Attribute = union(Kind) {
     @"align": Alignment.Lazy,
     @"noalias",
     nocapture,
+    captures: Captures,
     nofree,
     nest,
     returned,
@@ -965,6 +967,11 @@ pub const Attribute = union(Kind) {
     readnone,
     readonly,
     writeonly,
+    writable,
+    initializes: []const [2]u64,
+    dead_on_unwind,
+    dead_on_return: ?u32,
+    range: [2]Constant,
 
     // Function Attributes
     //alignstack: Alignment.Lazy,
@@ -974,7 +981,7 @@ pub const Attribute = union(Kind) {
     builtin,
     cold,
     convergent,
-    disable_sanitizer_information,
+    disable_sanitizer_instrumentation,
     fn_ret_thunk_extern,
     hot,
     inlinehint,
@@ -984,6 +991,7 @@ pub const Attribute = union(Kind) {
     naked,
     nobuiltin,
     nocallback,
+    nodivergencesource,
     noduplicate,
     //nofree,
     noimplicitfloat,
@@ -1001,6 +1009,7 @@ pub const Attribute = union(Kind) {
     nosanitize_bounds,
     nosanitize_coverage,
     null_pointer_is_valid,
+    optdebug,
     optforfuzzing,
     optnone,
     optsize,
@@ -1012,23 +1021,23 @@ pub const Attribute = union(Kind) {
     sanitize_thread,
     sanitize_hwaddress,
     sanitize_memtag,
+    sanitize_realtime,
+    sanitize_realtime_blocking,
+    sanitize_alloc_token,
     speculative_load_hardening,
     speculatable,
     ssp,
     sspstrong,
     sspreq,
     strictfp,
+    denormal_fpenv,
     uwtable: UwTable,
     nocf_check,
     shadowcallstack,
     mustprogress,
     vscale_range: VScaleRange,
-
-    // Global Attributes
-    no_sanitize_address,
-    no_sanitize_hwaddress,
-    //sanitize_memtag,
-    sanitize_address_dyninit,
+    nooutline,
+    nocreateundeforpoison,
 
     string: struct { kind: String, value: String },
     none: noreturn,
@@ -1047,98 +1056,9 @@ pub const Attribute = union(Kind) {
                 .kind = kind,
                 .value = @enumFromInt(storage.value),
             } } else return switch (storage.kind) {
-                inline .zeroext,
-                .signext,
-                .inreg,
-                .byval,
-                .byref,
-                .preallocated,
-                .inalloca,
-                .sret,
-                .elementtype,
-                .@"align",
-                .@"noalias",
-                .nocapture,
-                .nofree,
-                .nest,
-                .returned,
-                .nonnull,
-                .dereferenceable,
-                .dereferenceable_or_null,
-                .swiftself,
-                .swiftasync,
-                .swifterror,
-                .immarg,
-                .noundef,
-                .nofpclass,
-                .alignstack,
-                .allocalign,
-                .allocptr,
-                .readnone,
-                .readonly,
-                .writeonly,
-                //.alignstack,
-                .allockind,
-                .allocsize,
-                .alwaysinline,
-                .builtin,
-                .cold,
-                .convergent,
-                .disable_sanitizer_information,
-                .fn_ret_thunk_extern,
-                .hot,
-                .inlinehint,
-                .jumptable,
-                .memory,
-                .minsize,
-                .naked,
-                .nobuiltin,
-                .nocallback,
-                .noduplicate,
-                //.nofree,
-                .noimplicitfloat,
-                .@"noinline",
-                .nomerge,
-                .nonlazybind,
-                .noprofile,
-                .skipprofile,
-                .noredzone,
-                .noreturn,
-                .norecurse,
-                .willreturn,
-                .nosync,
-                .nounwind,
-                .nosanitize_bounds,
-                .nosanitize_coverage,
-                .null_pointer_is_valid,
-                .optforfuzzing,
-                .optnone,
-                .optsize,
-                //.preallocated,
-                .returns_twice,
-                .safestack,
-                .sanitize_address,
-                .sanitize_memory,
-                .sanitize_thread,
-                .sanitize_hwaddress,
-                .sanitize_memtag,
-                .speculative_load_hardening,
-                .speculatable,
-                .ssp,
-                .sspstrong,
-                .sspreq,
-                .strictfp,
-                .uwtable,
-                .nocf_check,
-                .shadowcallstack,
-                .mustprogress,
-                .vscale_range,
-                .no_sanitize_address,
-                .no_sanitize_hwaddress,
-                .sanitize_address_dyninit,
-                => |kind| {
+                inline else => |kind| {
                     const field_name, const field_type = comptime blk: {
-                        @setEvalBranchQuota(10_000);
+                        @setEvalBranchQuota(12_000);
                         const info = @typeInfo(Attribute).@"union";
                         for (info.field_names, info.field_types) |field_name, field_type| {
                             if (std.mem.eql(u8, field_name, @tagName(kind))) break :blk .{ field_name, field_type };
@@ -1150,13 +1070,15 @@ pub const Attribute = union(Kind) {
                         void => {},
                         u32 => storage.value,
                         Alignment.Lazy, String, Type, UwTable => @enumFromInt(storage.value),
-                        AllocKind, AllocSize, FpClass, Memory, VScaleRange => @bitCast(storage.value),
-                        else => @compileError("bad payload type: " ++ field_name ++ ": " ++
-                            @typeName(field_type)),
+                        AllocKind, AllocSize, Captures, FpClass, Memory, VScaleRange => @bitCast(storage.value),
+                        else => @compileError("bad payload type: " ++ field_name ++ ": " ++ @typeName(field_type)),
                     });
                 },
-                .string, .none => unreachable,
-                _ => unreachable,
+                .initializes,
+                .dead_on_return,
+                .range,
+                => @panic("TODO"),
+                .string, .none, _ => unreachable,
             };
         }
 
@@ -1174,6 +1096,7 @@ pub const Attribute = union(Kind) {
             switch (attribute) {
                 .zeroext,
                 .signext,
+                .noext,
                 .inreg,
                 .@"noalias",
                 .nocapture,
@@ -1191,11 +1114,13 @@ pub const Attribute = union(Kind) {
                 .readnone,
                 .readonly,
                 .writeonly,
+                .writable,
+                .dead_on_unwind,
                 .alwaysinline,
                 .builtin,
                 .cold,
                 .convergent,
-                .disable_sanitizer_information,
+                .disable_sanitizer_instrumentation,
                 .fn_ret_thunk_extern,
                 .hot,
                 .inlinehint,
@@ -1204,6 +1129,7 @@ pub const Attribute = union(Kind) {
                 .naked,
                 .nobuiltin,
                 .nocallback,
+                .nodivergencesource,
                 .noduplicate,
                 .noimplicitfloat,
                 .@"noinline",
@@ -1220,6 +1146,7 @@ pub const Attribute = union(Kind) {
                 .nosanitize_bounds,
                 .nosanitize_coverage,
                 .null_pointer_is_valid,
+                .optdebug,
                 .optforfuzzing,
                 .optnone,
                 .optsize,
@@ -1230,18 +1157,21 @@ pub const Attribute = union(Kind) {
                 .sanitize_thread,
                 .sanitize_hwaddress,
                 .sanitize_memtag,
+                .sanitize_realtime,
+                .sanitize_realtime_blocking,
+                .sanitize_alloc_token,
                 .speculative_load_hardening,
                 .speculatable,
                 .ssp,
                 .sspstrong,
                 .sspreq,
                 .strictfp,
+                .denormal_fpenv,
                 .nocf_check,
                 .shadowcallstack,
                 .mustprogress,
-                .no_sanitize_address,
-                .no_sanitize_hwaddress,
-                .sanitize_address_dyninit,
+                .nooutline,
+                .nocreateundeforpoison,
                 => try w.print(" {s}", .{@tagName(attribute)}),
                 .byval,
                 .byref,
@@ -1254,6 +1184,45 @@ pub const Attribute = union(Kind) {
                 .dereferenceable,
                 .dereferenceable_or_null,
                 => |size| try w.print(" {s}({d})", .{ @tagName(attribute), size }),
+                .captures => |captures| {
+                    try w.print(" {s}(", .{@tagName(attribute)});
+                    var need_comma = false;
+                    if (captures == Captures.none) {
+                        if (need_comma) try w.writeAll(", ");
+                        try w.writeAll("none");
+                        need_comma = true;
+                    }
+                    inline for (@typeInfo(Captures).@"struct".field_names) |field_name| {
+                        if (comptime std.mem.eql(u8, field_name, "_")) continue;
+                        const components = @field(captures, field_name);
+                        if (components != Captures.Components.none) {
+                            if (!comptime std.mem.eql(u8, field_name, "other")) {
+                                if (need_comma) try w.writeAll(", ");
+                                try w.writeAll(field_name ++ ": ");
+                                need_comma = false;
+                            }
+                            if (components.address) {
+                                if (need_comma) try w.writeAll(", ");
+                                try w.writeAll("address");
+                                need_comma = true;
+                            } else if (components.address_is_null) {
+                                if (need_comma) try w.writeAll(", ");
+                                try w.writeAll("address_is_null");
+                                need_comma = true;
+                            }
+                            if (components.provenance) {
+                                if (need_comma) try w.writeAll(", ");
+                                try w.writeAll("provenance");
+                                need_comma = true;
+                            } else if (components.read_provenance) {
+                                if (need_comma) try w.writeAll(", ");
+                                try w.writeAll("read_provenance");
+                                need_comma = true;
+                            }
+                        }
+                    }
+                    try w.writeByte(')');
+                },
                 .nofpclass => |fpclass| {
                     const Int = @typeInfo(FpClass).@"struct".backing_integer.?;
                     try w.print(" {s}(", .{@tagName(attribute)});
@@ -1281,6 +1250,9 @@ pub const Attribute = union(Kind) {
                         try w.print("({d})", .{alignment_bytes});
                     }
                 },
+                .initializes => @panic("TODO"),
+                .dead_on_return => @panic("TODO"),
+                .range => @panic("TODO"),
                 .allockind => |allockind| {
                     try w.print(" {t}(\"", .{attribute});
                     var any = false;
@@ -1344,100 +1316,109 @@ pub const Attribute = union(Kind) {
 
     pub const Kind = enum(u32) {
         // Parameter Attributes
-        zeroext = 34,
-        signext = 24,
-        inreg = 5,
-        byval = 3,
-        byref = 69,
-        preallocated = 65,
-        inalloca = 38,
-        sret = 29, // TODO: ?
-        elementtype = 77,
-        @"align" = 1,
-        @"noalias" = 9,
-        nocapture = 11,
-        nofree = 62,
-        nest = 8,
-        returned = 22,
-        nonnull = 39,
-        dereferenceable = 41,
-        dereferenceable_or_null = 42,
-        swiftself = 46,
-        swiftasync = 75,
-        swifterror = 47,
-        immarg = 60,
-        noundef = 68,
-        nofpclass = 87,
-        alignstack = 25,
-        allocalign = 80,
-        allocptr = 81,
-        readnone = 20,
-        readonly = 21,
-        writeonly = 52,
+        zeroext = @intFromEnum(ATTR_KIND.Z_EXT),
+        signext = @intFromEnum(ATTR_KIND.S_EXT),
+        noext = @intFromEnum(ATTR_KIND.NO_EXT),
+        inreg = @intFromEnum(ATTR_KIND.IN_REG),
+        byval = @intFromEnum(ATTR_KIND.BY_VAL),
+        byref = @intFromEnum(ATTR_KIND.BYREF),
+        preallocated = @intFromEnum(ATTR_KIND.PREALLOCATED),
+        inalloca = @intFromEnum(ATTR_KIND.IN_ALLOCA),
+        sret = @intFromEnum(ATTR_KIND.STRUCT_RET),
+        elementtype = @intFromEnum(ATTR_KIND.ELEMENTTYPE),
+        @"align" = @intFromEnum(ATTR_KIND.ALIGNMENT),
+        @"noalias" = @intFromEnum(ATTR_KIND.NO_ALIAS),
+        nocapture = @intFromEnum(ATTR_KIND.NO_CAPTURE),
+        captures = @intFromEnum(ATTR_KIND.CAPTURES),
+        nofree = @intFromEnum(ATTR_KIND.NOFREE),
+        nest = @intFromEnum(ATTR_KIND.NEST),
+        returned = @intFromEnum(ATTR_KIND.RETURNED),
+        nonnull = @intFromEnum(ATTR_KIND.NON_NULL),
+        dereferenceable = @intFromEnum(ATTR_KIND.DEREFERENCEABLE),
+        dereferenceable_or_null = @intFromEnum(ATTR_KIND.DEREFERENCEABLE_OR_NULL),
+        swiftself = @intFromEnum(ATTR_KIND.SWIFT_SELF),
+        swiftasync = @intFromEnum(ATTR_KIND.SWIFT_ASYNC),
+        swifterror = @intFromEnum(ATTR_KIND.SWIFT_ERROR),
+        immarg = @intFromEnum(ATTR_KIND.IMMARG),
+        noundef = @intFromEnum(ATTR_KIND.NOUNDEF),
+        nofpclass = @intFromEnum(ATTR_KIND.NOFPCLASS),
+        alignstack = @intFromEnum(ATTR_KIND.STACK_ALIGNMENT),
+        allocalign = @intFromEnum(ATTR_KIND.ALLOC_ALIGN),
+        allocptr = @intFromEnum(ATTR_KIND.ALLOCATED_POINTER),
+        readnone = @intFromEnum(ATTR_KIND.READ_NONE),
+        readonly = @intFromEnum(ATTR_KIND.READ_ONLY),
+        writeonly = @intFromEnum(ATTR_KIND.WRITEONLY),
+        writable = @intFromEnum(ATTR_KIND.WRITABLE),
+        initializes = @intFromEnum(ATTR_KIND.INITIALIZES),
+        dead_on_unwind = @intFromEnum(ATTR_KIND.DEAD_ON_UNWIND),
+        dead_on_return = @intFromEnum(ATTR_KIND.DEAD_ON_RETURN),
+        range = @intFromEnum(ATTR_KIND.RANGE),
 
         // Function Attributes
-        //alignstack,
-        allockind = 82,
-        allocsize = 51,
-        alwaysinline = 2,
-        builtin = 35,
-        cold = 36,
-        convergent = 43,
-        disable_sanitizer_information = 78,
-        fn_ret_thunk_extern = 84,
-        hot = 72,
-        inlinehint = 4,
-        jumptable = 40,
-        memory = 86,
-        minsize = 6,
-        naked = 7,
-        nobuiltin = 10,
-        nocallback = 71,
-        noduplicate = 12,
-        //nofree,
-        noimplicitfloat = 13,
-        @"noinline" = 14,
-        nomerge = 66,
-        nonlazybind = 15,
-        noprofile = 73,
-        skipprofile = 85,
-        noredzone = 16,
-        noreturn = 17,
-        norecurse = 48,
-        willreturn = 61,
-        nosync = 63,
-        nounwind = 18,
-        nosanitize_bounds = 79,
-        nosanitize_coverage = 76,
-        null_pointer_is_valid = 67,
-        optforfuzzing = 57,
-        optnone = 37,
-        optsize = 19,
-        //preallocated,
-        returns_twice = 23,
-        safestack = 44,
-        sanitize_address = 30,
-        sanitize_memory = 32,
-        sanitize_thread = 31,
-        sanitize_hwaddress = 55,
-        sanitize_memtag = 64,
-        speculative_load_hardening = 59,
-        speculatable = 53,
-        ssp = 26,
-        sspstrong = 28,
-        sspreq = 27,
-        strictfp = 54,
-        uwtable = 33,
-        nocf_check = 56,
-        shadowcallstack = 58,
-        mustprogress = 70,
-        vscale_range = 74,
-
-        // Global Attributes
-        no_sanitize_address = 100,
-        no_sanitize_hwaddress = 101,
-        //sanitize_memtag,
-        sanitize_address_dyninit = 102,
+        //alignstack = @intFromEnum(ATTR_KIND.STACK_ALIGNMENT),
+        allockind = @intFromEnum(ATTR_KIND.ALLOC_KIND),
+        allocsize = @intFromEnum(ATTR_KIND.ALLOC_SIZE),
+        alwaysinline = @intFromEnum(ATTR_KIND.ALWAYS_INLINE),
+        builtin = @intFromEnum(ATTR_KIND.BUILTIN),
+        cold = @intFromEnum(ATTR_KIND.COLD),
+        convergent = @intFromEnum(ATTR_KIND.CONVERGENT),
+        disable_sanitizer_instrumentation = @intFromEnum(ATTR_KIND.DISABLE_SANITIZER_INSTRUMENTATION),
+        fn_ret_thunk_extern = @intFromEnum(ATTR_KIND.FNRETTHUNK_EXTERN),
+        hot = @intFromEnum(ATTR_KIND.HOT),
+        inlinehint = @intFromEnum(ATTR_KIND.INLINE_HINT),
+        jumptable = @intFromEnum(ATTR_KIND.JUMP_TABLE),
+        memory = @intFromEnum(ATTR_KIND.MEMORY),
+        minsize = @intFromEnum(ATTR_KIND.MIN_SIZE),
+        naked = @intFromEnum(ATTR_KIND.NAKED),
+        nobuiltin = @intFromEnum(ATTR_KIND.NO_BUILTIN),
+        nocallback = @intFromEnum(ATTR_KIND.NO_CALLBACK),
+        nodivergencesource = @intFromEnum(ATTR_KIND.NO_DIVERGENCE_SOURCE),
+        noduplicate = @intFromEnum(ATTR_KIND.NO_DUPLICATE),
+        //nofree = @intFromEnum(ATTR_KIND.NOFREE),
+        noimplicitfloat = @intFromEnum(ATTR_KIND.NO_IMPLICIT_FLOAT),
+        @"noinline" = @intFromEnum(ATTR_KIND.NO_INLINE),
+        nomerge = @intFromEnum(ATTR_KIND.NO_MERGE),
+        nonlazybind = @intFromEnum(ATTR_KIND.NON_LAZY_BIND),
+        noprofile = @intFromEnum(ATTR_KIND.NO_PROFILE),
+        skipprofile = @intFromEnum(ATTR_KIND.SKIP_PROFILE),
+        noredzone = @intFromEnum(ATTR_KIND.NO_RED_ZONE),
+        noreturn = @intFromEnum(ATTR_KIND.NO_RETURN),
+        norecurse = @intFromEnum(ATTR_KIND.NO_RECURSE),
+        willreturn = @intFromEnum(ATTR_KIND.WILLRETURN),
+        nosync = @intFromEnum(ATTR_KIND.NOSYNC),
+        nounwind = @intFromEnum(ATTR_KIND.NO_UNWIND),
+        nosanitize_bounds = @intFromEnum(ATTR_KIND.NO_SANITIZE_BOUNDS),
+        nosanitize_coverage = @intFromEnum(ATTR_KIND.NO_SANITIZE_COVERAGE),
+        null_pointer_is_valid = @intFromEnum(ATTR_KIND.NULL_POINTER_IS_VALID),
+        optdebug = @intFromEnum(ATTR_KIND.OPTIMIZE_FOR_DEBUGGING),
+        optforfuzzing = @intFromEnum(ATTR_KIND.OPT_FOR_FUZZING),
+        optnone = @intFromEnum(ATTR_KIND.OPTIMIZE_NONE),
+        optsize = @intFromEnum(ATTR_KIND.OPTIMIZE_FOR_SIZE),
+        //preallocated = @intFromEnum(ATTR_KIND.PREALLOCATED),
+        returns_twice = @intFromEnum(ATTR_KIND.RETURNS_TWICE),
+        safestack = @intFromEnum(ATTR_KIND.SAFESTACK),
+        sanitize_address = @intFromEnum(ATTR_KIND.SANITIZE_ADDRESS),
+        sanitize_memory = @intFromEnum(ATTR_KIND.SANITIZE_MEMORY),
+        sanitize_thread = @intFromEnum(ATTR_KIND.SANITIZE_THREAD),
+        sanitize_hwaddress = @intFromEnum(ATTR_KIND.SANITIZE_HWADDRESS),
+        sanitize_memtag = @intFromEnum(ATTR_KIND.SANITIZE_MEMTAG),
+        sanitize_realtime = @intFromEnum(ATTR_KIND.SANITIZE_REALTIME),
+        sanitize_realtime_blocking = @intFromEnum(ATTR_KIND.SANITIZE_REALTIME_BLOCKING),
+        sanitize_alloc_token = @intFromEnum(ATTR_KIND.SANITIZE_ALLOC_TOKEN),
+        speculative_load_hardening = @intFromEnum(ATTR_KIND.SPECULATIVE_LOAD_HARDENING),
+        speculatable = @intFromEnum(ATTR_KIND.SPECULATABLE),
+        ssp = @intFromEnum(ATTR_KIND.STACK_PROTECT),
+        sspstrong = @intFromEnum(ATTR_KIND.STACK_PROTECT_STRONG),
+        sspreq = @intFromEnum(ATTR_KIND.STACK_PROTECT_REQ),
+        strictfp = @intFromEnum(ATTR_KIND.STRICT_FP),
+        denormal_fpenv = @intFromEnum(ATTR_KIND.DENORMAL_FPENV),
+        uwtable = @intFromEnum(ATTR_KIND.UW_TABLE),
+        nocf_check = @intFromEnum(ATTR_KIND.NOCF_CHECK),
+        shadowcallstack = @intFromEnum(ATTR_KIND.SHADOWCALLSTACK),
+        mustprogress = @intFromEnum(ATTR_KIND.MUSTPROGRESS),
+        vscale_range = @intFromEnum(ATTR_KIND.VSCALE_RANGE),
+        nooutline = @intFromEnum(ATTR_KIND.NOOUTLINE),
+        nocreateundeforpoison = @intFromEnum(ATTR_KIND.NO_CREATE_UNDEF_OR_POISON),
 
         string = maxInt(u31),
         none = maxInt(u32),
@@ -1457,6 +1438,118 @@ pub const Attribute = union(Kind) {
             const str: String = @enumFromInt(@intFromEnum(self));
             return if (str.isAnon()) null else str;
         }
+
+        /// enum AttributeKindCodes
+        const ATTR_KIND = enum(u32) {
+            ALIGNMENT = 1,
+            ALWAYS_INLINE = 2,
+            BY_VAL = 3,
+            INLINE_HINT = 4,
+            IN_REG = 5,
+            MIN_SIZE = 6,
+            NAKED = 7,
+            NEST = 8,
+            NO_ALIAS = 9,
+            NO_BUILTIN = 10,
+            NO_CAPTURE = 11,
+            NO_DUPLICATE = 12,
+            NO_IMPLICIT_FLOAT = 13,
+            NO_INLINE = 14,
+            NON_LAZY_BIND = 15,
+            NO_RED_ZONE = 16,
+            NO_RETURN = 17,
+            NO_UNWIND = 18,
+            OPTIMIZE_FOR_SIZE = 19,
+            READ_NONE = 20,
+            READ_ONLY = 21,
+            RETURNED = 22,
+            RETURNS_TWICE = 23,
+            S_EXT = 24,
+            STACK_ALIGNMENT = 25,
+            STACK_PROTECT = 26,
+            STACK_PROTECT_REQ = 27,
+            STACK_PROTECT_STRONG = 28,
+            STRUCT_RET = 29,
+            SANITIZE_ADDRESS = 30,
+            SANITIZE_THREAD = 31,
+            SANITIZE_MEMORY = 32,
+            UW_TABLE = 33,
+            Z_EXT = 34,
+            BUILTIN = 35,
+            COLD = 36,
+            OPTIMIZE_NONE = 37,
+            IN_ALLOCA = 38,
+            NON_NULL = 39,
+            JUMP_TABLE = 40,
+            DEREFERENCEABLE = 41,
+            DEREFERENCEABLE_OR_NULL = 42,
+            CONVERGENT = 43,
+            SAFESTACK = 44,
+            ARGMEMONLY = 45,
+            SWIFT_SELF = 46,
+            SWIFT_ERROR = 47,
+            NO_RECURSE = 48,
+            INACCESSIBLEMEM_ONLY = 49,
+            INACCESSIBLEMEM_OR_ARGMEMONLY = 50,
+            ALLOC_SIZE = 51,
+            WRITEONLY = 52,
+            SPECULATABLE = 53,
+            STRICT_FP = 54,
+            SANITIZE_HWADDRESS = 55,
+            NOCF_CHECK = 56,
+            OPT_FOR_FUZZING = 57,
+            SHADOWCALLSTACK = 58,
+            SPECULATIVE_LOAD_HARDENING = 59,
+            IMMARG = 60,
+            WILLRETURN = 61,
+            NOFREE = 62,
+            NOSYNC = 63,
+            SANITIZE_MEMTAG = 64,
+            PREALLOCATED = 65,
+            NO_MERGE = 66,
+            NULL_POINTER_IS_VALID = 67,
+            NOUNDEF = 68,
+            BYREF = 69,
+            MUSTPROGRESS = 70,
+            NO_CALLBACK = 71,
+            HOT = 72,
+            NO_PROFILE = 73,
+            VSCALE_RANGE = 74,
+            SWIFT_ASYNC = 75,
+            NO_SANITIZE_COVERAGE = 76,
+            ELEMENTTYPE = 77,
+            DISABLE_SANITIZER_INSTRUMENTATION = 78,
+            NO_SANITIZE_BOUNDS = 79,
+            ALLOC_ALIGN = 80,
+            ALLOCATED_POINTER = 81,
+            ALLOC_KIND = 82,
+            PRESPLIT_COROUTINE = 83,
+            FNRETTHUNK_EXTERN = 84,
+            SKIP_PROFILE = 85,
+            MEMORY = 86,
+            NOFPCLASS = 87,
+            OPTIMIZE_FOR_DEBUGGING = 88,
+            WRITABLE = 89,
+            CORO_ONLY_DESTROY_WHEN_COMPLETE = 90,
+            DEAD_ON_UNWIND = 91,
+            RANGE = 92,
+            SANITIZE_NUMERICAL_STABILITY = 93,
+            INITIALIZES = 94,
+            HYBRID_PATCHABLE = 95,
+            SANITIZE_REALTIME = 96,
+            SANITIZE_REALTIME_BLOCKING = 97,
+            CORO_ELIDE_SAFE = 98,
+            NO_EXT = 99,
+            NO_DIVERGENCE_SOURCE = 100,
+            SANITIZE_TYPE = 101,
+            CAPTURES = 102,
+            DEAD_ON_RETURN = 103,
+            SANITIZE_ALLOC_TOKEN = 104,
+            NO_CREATE_UNDEF_OR_POISON = 105,
+            DENORMAL_FPENV = 106,
+            NOOUTLINE = 107,
+            FLATTEN = 108,
+        };
     };
 
     pub const FpClass = packed struct(u32) {
@@ -1504,6 +1597,29 @@ pub const Attribute = union(Kind) {
         pub const norm = FpClass{ .positive_normal = true, .negative_normal = true };
         pub const nnorm = FpClass{ .negative_normal = true };
         pub const pnorm = FpClass{ .positive_normal = true };
+    };
+
+    pub const Captures = packed struct(u32) {
+        other: Components = .none,
+        ret: Components = .none,
+        _: u24 = 0,
+
+        pub const none: Captures = .{};
+
+        pub const Components = packed struct(u4) {
+            address_is_null: bool = false,
+            address: bool = false,
+            read_provenance: bool = false,
+            provenance: bool = false,
+
+            pub const none: Components = .{};
+            pub const all: Components = .{
+                .address_is_null = true,
+                .address = true,
+                .read_provenance = true,
+                .provenance = true,
+            };
+        };
     };
 
     pub const AllocKind = packed struct(u32) {
@@ -1582,9 +1698,13 @@ pub const Attribute = union(Kind) {
                 void => 0,
                 u32 => value,
                 Alignment.Lazy, String, Type, UwTable => @intFromEnum(value),
-                AllocKind, AllocSize, FpClass, Memory, VScaleRange => @bitCast(value),
-                else => @compileError("bad payload type: " ++ @tagName(tag) ++ @typeName(@TypeOf(value))),
+                AllocKind, AllocSize, Captures, FpClass, Memory, VScaleRange => @bitCast(value),
+                else => @compileError("bad payload type: " ++ @tagName(tag) ++ ": " ++ @typeName(@TypeOf(value))),
             } },
+            .initializes,
+            .dead_on_return,
+            .range,
+            => @panic("TODO"),
             .string => |string_attr| .{
                 .kind = Kind.fromString(string_attr.kind),
                 .value = @intFromEnum(string_attr.value),
@@ -4164,6 +4284,10 @@ pub const Function = struct {
             builder: *Builder,
         ) void {
             self.ptr(builder).attributes = new_function_attributes;
+        }
+
+        pub fn getAttributes(self: Index, builder: *Builder) FunctionAttributes {
+            return self.ptr(builder).attributes;
         }
 
         pub fn setSection(self: Index, section: String, builder: *Builder) void {
@@ -7405,7 +7529,18 @@ pub const Constant = enum(u32) {
         val: Constant,
         type: Type,
 
-        pub const Signedness = enum { unsigned, signed, unneeded };
+        pub const Signedness = enum {
+            unsigned,
+            signed,
+            unneeded,
+
+            pub fn fromStdLang(signedness: std.lang.Signedness) Signedness {
+                return switch (signedness) {
+                    .unsigned => .unsigned,
+                    .signed => .signed,
+                };
+            }
+        };
     };
 
     pub const GetElementPtr = struct {
@@ -13577,6 +13712,7 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                         switch (attr_index.toAttribute(self)) {
                             .zeroext,
                             .signext,
+                            .noext,
                             .inreg,
                             .@"noalias",
                             .nocapture,
@@ -13594,11 +13730,13 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                             .readnone,
                             .readonly,
                             .writeonly,
+                            .writable,
+                            .dead_on_unwind,
                             .alwaysinline,
                             .builtin,
                             .cold,
                             .convergent,
-                            .disable_sanitizer_information,
+                            .disable_sanitizer_instrumentation,
                             .fn_ret_thunk_extern,
                             .hot,
                             .inlinehint,
@@ -13607,6 +13745,7 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                             .naked,
                             .nobuiltin,
                             .nocallback,
+                            .nodivergencesource,
                             .noduplicate,
                             .noimplicitfloat,
                             .@"noinline",
@@ -13623,6 +13762,7 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                             .nosanitize_bounds,
                             .nosanitize_coverage,
                             .null_pointer_is_valid,
+                            .optdebug,
                             .optforfuzzing,
                             .optnone,
                             .optsize,
@@ -13633,18 +13773,21 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                             .sanitize_thread,
                             .sanitize_hwaddress,
                             .sanitize_memtag,
+                            .sanitize_realtime,
+                            .sanitize_realtime_blocking,
+                            .sanitize_alloc_token,
                             .speculative_load_hardening,
                             .speculatable,
                             .ssp,
                             .sspstrong,
                             .sspreq,
                             .strictfp,
+                            .denormal_fpenv,
                             .nocf_check,
                             .shadowcallstack,
                             .mustprogress,
-                            .no_sanitize_address,
-                            .no_sanitize_hwaddress,
-                            .sanitize_address_dyninit,
+                            .nooutline,
+                            .nocreateundeforpoison,
                             => {
                                 try record.ensureUnusedCapacity(self.gpa, 2);
                                 record.appendAssumeCapacity(0);
@@ -13670,6 +13813,12 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                                 record.appendAssumeCapacity(@intFromEnum(kind));
                                 record.appendAssumeCapacity(alignment.resolve(self).toByteUnits() orelse 0);
                             },
+                            .captures => |captures| {
+                                try record.ensureUnusedCapacity(self.gpa, 3);
+                                record.appendAssumeCapacity(1);
+                                record.appendAssumeCapacity(@intFromEnum(kind));
+                                record.appendAssumeCapacity(@as(u32, @bitCast(captures)));
+                            },
                             .dereferenceable,
                             .dereferenceable_or_null,
                             => |size| {
@@ -13684,6 +13833,9 @@ pub fn toBitcode(self: *Builder, allocator: Allocator, producer: Producer) bitco
                                 record.appendAssumeCapacity(@intFromEnum(kind));
                                 record.appendAssumeCapacity(@as(u32, @bitCast(fpclass)));
                             },
+                            .initializes => @panic("TODO"),
+                            .dead_on_return => @panic("TODO"),
+                            .range => @panic("TODO"),
                             .allockind => |allockind| {
                                 try record.ensureUnusedCapacity(self.gpa, 3);
                                 record.appendAssumeCapacity(1);
