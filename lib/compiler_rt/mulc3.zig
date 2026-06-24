@@ -3,15 +3,8 @@ const isNan = std.math.isNan;
 const isInf = std.math.isInf;
 const copysign = std.math.copysign;
 
-pub fn Complex(comptime T: type) type {
-    return extern struct {
-        real: T,
-        imag: T,
-    };
-}
-
 /// Implementation based on Annex G of C17 Standard (N2176)
-pub inline fn mulc3(comptime T: type, a_in: T, b_in: T, c_in: T, d_in: T) Complex(T) {
+pub inline fn mulc3(comptime T: type, a_in: T, b_in: T, c_in: T, d_in: T) struct { T, T } {
     var a = a_in;
     var b = b_in;
     var c = c_in;
@@ -25,11 +18,9 @@ pub inline fn mulc3(comptime T: type, a_in: T, b_in: T, c_in: T, d_in: T) Comple
     const zero: T = 0.0;
     const one: T = 1.0;
 
-    const z: Complex(T) = .{
-        .real = ac - bd,
-        .imag = ad + bc,
-    };
-    if (isNan(z.real) and isNan(z.imag)) {
+    const z_real = ac - bd;
+    const z_imag = ad + bc;
+    if (isNan(z_real) and isNan(z_imag)) {
         var recalc: bool = false;
 
         if (isInf(a) or isInf(b)) { // (a + ib) is infinite
@@ -70,10 +61,10 @@ pub inline fn mulc3(comptime T: type, a_in: T, b_in: T, c_in: T, d_in: T) Comple
         }
         if (recalc) {
             return .{
-                .real = std.math.inf(T) * (a * c - b * d),
-                .imag = std.math.inf(T) * (a * d + b * c),
+                std.math.inf(T) * (a * c - b * d),
+                std.math.inf(T) * (a * d + b * c),
             };
         }
     }
-    return z;
+    return .{ z_real, z_imag };
 }

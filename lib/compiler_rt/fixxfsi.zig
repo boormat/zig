@@ -6,6 +6,6 @@ comptime {
     symbol(&__fixxfsi, "__fixxfsi");
 }
 
-fn __fixxfsi(a: f80) callconv(.c) i32 {
-    return intFromFloat(i32, a);
+fn __fixxfsi(a: compiler_rt.f80.Abi) callconv(.c) i32 {
+    return intFromFloat(i32, compiler_rt.f80.fromAbi(a));
 }

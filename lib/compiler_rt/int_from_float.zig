@@ -24,8 +24,8 @@ fn __fixhfsi(a: f16) callconv(.c) i32 {
     return intFromFloat(i32, a);
 }
 
-pub fn __fixxfti(a: f80) callconv(.c) i128 {
-    return intFromFloat(i128, a);
+pub fn __fixxfti(a: compiler_rt.f80.Abi) callconv(.c) i128 {
+    return intFromFloat(i128, compiler_rt.f80.fromAbi(a));
 }
 
 pub inline fn intFromFloat(comptime I: type, a: anytype) I {

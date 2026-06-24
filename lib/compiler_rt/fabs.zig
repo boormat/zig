@@ -28,8 +28,8 @@ pub fn fabs(a: f64) callconv(.c) f64 {
     return generic_fabs(a);
 }
 
-pub fn __fabsx(a: f80) callconv(.c) f80 {
-    return generic_fabs(a);
+pub fn __fabsx(a: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(generic_fabs(compiler_rt.f80.fromAbi(a)));
 }
 
 pub fn fabsq(a: f128) callconv(.c) f128 {

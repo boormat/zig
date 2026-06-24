@@ -7,6 +7,6 @@ comptime {
     symbol(&__floattixf, "__floattixf");
 }
 
-pub fn __floattixf(a: i128) callconv(.c) f80 {
-    return floatFromInt(f80, a);
+pub fn __floattixf(a: i128) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(floatFromInt(f80, a));
 }

@@ -71,7 +71,10 @@ pub fn trunc(x: f64) callconv(.c) f64 {
     }
 }
 
-pub fn __truncx(x: f80) callconv(.c) f80 {
+pub fn __truncx(x: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(trunc_f80(compiler_rt.f80.fromAbi(x)));
+}
+fn trunc_f80(x: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(truncq(x));
 }

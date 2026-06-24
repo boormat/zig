@@ -165,7 +165,10 @@ pub fn log10(x_: f64) callconv(.c) f64 {
     return val_lo + val_hi;
 }
 
-pub fn __log10x(a: f80) callconv(.c) f80 {
+pub fn __log10x(a: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(log10_f80(compiler_rt.f80.fromAbi(a)));
+}
+fn log10_f80(a: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(log10q(a));
 }

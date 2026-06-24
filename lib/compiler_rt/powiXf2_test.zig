@@ -2,6 +2,7 @@
 // powisf2_test.c, powidf2_test.c, powitf2_test.c, powixf2_test.c
 // powihf2 adapted from powisf2 tests
 
+const compiler_rt = @import("../compiler_rt.zig");
 const powiXf2 = @import("powiXf2.zig");
 const std = @import("std");
 const builtin = @import("builtin");
@@ -29,7 +30,7 @@ fn test__powitf2(a: f128, b: i32, expected: f128) !void {
 }
 
 fn test__powixf2(a: f80, b: i32, expected: f80) !void {
-    const result = powiXf2.__powixf2(a, b);
+    const result = compiler_rt.f80.fromAbi(powiXf2.__powixf2(compiler_rt.f80.toAbi(a), b));
     try testing.expectEqual(expected, result);
 }
 

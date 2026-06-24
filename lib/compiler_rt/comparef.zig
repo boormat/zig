@@ -132,8 +132,8 @@ fn __lthf2(a: f16, b: f16) callconv(.c) i32 {
     return __cmphf2(a, b);
 }
 
-fn __unordxf2(a: f80, b: f80) callconv(.c) i32 {
-    return unordcmp(f80, a, b);
+fn __unordxf2(a: compiler_rt.f80.Abi, b: compiler_rt.f80.Abi) callconv(.c) i32 {
+    return unordcmp(f80, compiler_rt.f80.fromAbi(a), compiler_rt.f80.fromAbi(b));
 }
 
 pub fn __unordsf2(a: f32, b: f32) callconv(.c) i32 {

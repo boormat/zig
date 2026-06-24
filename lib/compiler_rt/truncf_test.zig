@@ -1,6 +1,8 @@
 const std = @import("std");
 const testing = std.testing;
 
+const compiler_rt = @import("../compiler_rt.zig");
+
 const __truncsfhf2 = @import("truncsfhf2.zig").__truncsfhf2;
 const __truncdfhf2 = @import("truncdfhf2.zig").__truncdfhf2;
 const __truncdfsf2 = @import("truncdfsf2.zig").__truncdfsf2;
@@ -301,6 +303,6 @@ test "trunctfxf2" {
 }
 
 fn test__trunctfxf2(a: f128, expected: f80) !void {
-    const x = __trunctfxf2(a);
+    const x = compiler_rt.f80.fromAbi(__trunctfxf2(a));
     try testing.expect(x == expected);
 }

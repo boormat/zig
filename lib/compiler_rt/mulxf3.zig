@@ -6,6 +6,6 @@ comptime {
     symbol(&__mulxf3, "__mulxf3");
 }
 
-pub fn __mulxf3(a: f80, b: f80) callconv(.c) f80 {
-    return mulf3(f80, a, b);
+pub fn __mulxf3(a: compiler_rt.f80.Abi, b: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(mulf3(f80, compiler_rt.f80.fromAbi(a), compiler_rt.f80.fromAbi(b)));
 }

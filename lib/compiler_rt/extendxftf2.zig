@@ -1,12 +1,13 @@
 const std = @import("std");
 
-const symbol = @import("../compiler_rt.zig").symbol;
+const compiler_rt = @import("../compiler_rt.zig");
+const symbol = compiler_rt.symbol;
 
 comptime {
     symbol(&__extendxftf2, "__extendxftf2");
 }
 
-fn __extendxftf2(a: f80) callconv(.c) f128 {
+fn __extendxftf2(a: compiler_rt.f80.Abi) callconv(.c) f128 {
     const src_int_bit: u64 = 0x8000000000000000;
     const src_sig_mask = ~src_int_bit;
     const src_sig_bits = std.math.floatMantissaBits(f80) - 1; // -1 for the integer bit
@@ -15,7 +16,7 @@ fn __extendxftf2(a: f80) callconv(.c) f128 {
     const dst_bits = @bitSizeOf(f128);
 
     // Break a into a sign and representation of the absolute value
-    var a_rep = std.math.F80.fromFloat(a);
+    var a_rep = std.math.F80.fromFloat(compiler_rt.f80.fromAbi(a));
     const sign = a_rep.exp & 0x8000;
     a_rep.exp &= 0x7FFF;
     var abs_result: u128 = undefined;

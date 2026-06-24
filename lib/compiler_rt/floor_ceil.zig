@@ -53,8 +53,8 @@ pub fn floor(x: f64) callconv(.c) f64 {
     return impl(f64, .floor, x);
 }
 
-pub fn __floorx(x: f80) callconv(.c) f80 {
-    return impl(f80, .floor, x);
+pub fn __floorx(x: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(impl(f80, .floor, compiler_rt.f80.fromAbi(x)));
 }
 
 pub fn floorq(x: f128) callconv(.c) f128 {
@@ -77,8 +77,8 @@ pub fn ceil(x: f64) callconv(.c) f64 {
     return impl(f64, .ceil, x);
 }
 
-pub fn __ceilx(x: f80) callconv(.c) f80 {
-    return impl(f80, .ceil, x);
+pub fn __ceilx(x: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(impl(f80, .ceil, compiler_rt.f80.fromAbi(x)));
 }
 
 pub fn ceilq(x: f128) callconv(.c) f128 {
@@ -163,9 +163,9 @@ test "floor64" {
 }
 
 test "floor80" {
-    try expect(__floorx(1.3) == 1.0);
-    try expect(__floorx(-1.3) == -2.0);
-    try expect(__floorx(0.2) == 0.0);
+    try expect(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(1.3))) == 1.0);
+    try expect(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(-1.3))) == -2.0);
+    try expect(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(0.2))) == 0.0);
 }
 
 test "floor128" {
@@ -199,11 +199,11 @@ test "floor64.special" {
 }
 
 test "floor80.special" {
-    try expect(__floorx(0.0) == 0.0);
-    try expect(__floorx(-0.0) == -0.0);
-    try expect(math.isPositiveInf(__floorx(math.inf(f80))));
-    try expect(math.isNegativeInf(__floorx(-math.inf(f80))));
-    try expect(math.isNan(__floorx(math.nan(f80))));
+    try expect(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(0.0))) == 0.0);
+    try expect(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(-0.0))) == -0.0);
+    try expect(math.isPositiveInf(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(math.inf(f80))))));
+    try expect(math.isNegativeInf(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(-math.inf(f80))))));
+    try expect(math.isNan(compiler_rt.f80.fromAbi(__floorx(compiler_rt.f80.toAbi(math.nan(f80))))));
 }
 
 test "floor128.special" {
@@ -233,9 +233,9 @@ test "ceil64" {
 }
 
 test "ceil80" {
-    try expect(__ceilx(1.3) == 2.0);
-    try expect(__ceilx(-1.3) == -1.0);
-    try expect(__ceilx(0.2) == 1.0);
+    try expect(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(1.3))) == 2.0);
+    try expect(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(-1.3))) == -1.0);
+    try expect(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(0.2))) == 1.0);
 }
 
 test "ceil128" {
@@ -269,11 +269,11 @@ test "ceil64.special" {
 }
 
 test "ceil80.special" {
-    try expect(__ceilx(0.0) == 0.0);
-    try expect(__ceilx(-0.0) == -0.0);
-    try expect(math.isPositiveInf(__ceilx(math.inf(f80))));
-    try expect(math.isNegativeInf(__ceilx(-math.inf(f80))));
-    try expect(math.isNan(__ceilx(math.nan(f80))));
+    try expect(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(0.0))) == 0.0);
+    try expect(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(-0.0))) == -0.0);
+    try expect(math.isPositiveInf(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(math.inf(f80))))));
+    try expect(math.isNegativeInf(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(-math.inf(f80))))));
+    try expect(math.isNan(compiler_rt.f80.fromAbi(__ceilx(compiler_rt.f80.toAbi(math.nan(f80))))));
 }
 
 test "ceil128.special" {

@@ -6,6 +6,6 @@ comptime {
     symbol(&__extendhfdf2, "__extendhfdf2");
 }
 
-pub fn __extendhfdf2(a: compiler_rt.F16T(f64)) callconv(.c) f64 {
+pub fn __extendhfdf2(a: compiler_rt.f16.Abi(f64)) callconv(.c) f64 {
     return extendf(f64, f16, @as(u16, @bitCast(a)));
 }

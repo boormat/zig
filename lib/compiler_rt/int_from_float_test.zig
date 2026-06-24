@@ -2,6 +2,8 @@ const std = @import("std");
 const testing = std.testing;
 const math = std.math;
 
+const compiler_rt = @import("../compiler_rt.zig");
+
 const __fixunshfti = @import("fixunshfti.zig").__fixunshfti;
 const __fixunsxfti = @import("fixunsxfti.zig").__fixunsxfti;
 
@@ -1013,7 +1015,7 @@ test "fixunshfti for f16" {
 }
 
 fn test__fixunsxfti(a: f80, expected: u128) !void {
-    const x = __fixunsxfti(a);
+    const x = __fixunsxfti(compiler_rt.f80.toAbi(a));
     try testing.expect(x == expected);
 }
 

@@ -7,6 +7,7 @@ const math = std.math;
 const qnan128: f128 = @bitCast(@as(u128, 0x7fff800000000000) << 64);
 const inf128: f128 = @bitCast(@as(u128, 0x7fff000000000000) << 64);
 
+const compiler_rt = @import("../compiler_rt.zig");
 const __multf3 = @import("multf3.zig").__multf3;
 const __mulxf3 = @import("mulxf3.zig").__mulxf3;
 const __muldf3 = @import("muldf3.zig").__muldf3;
@@ -110,7 +111,7 @@ test "multf3" {
 const qnan80: f80 = @bitCast(@as(u80, @bitCast(math.nan(f80))) | (1 << (math.floatFractionalBits(f80) - 1)));
 
 fn test__mulxf3(a: f80, b: f80, expected: u80) !void {
-    const x = __mulxf3(a, b);
+    const x = compiler_rt.f80.fromAbi(__mulxf3(compiler_rt.f80.toAbi(a), compiler_rt.f80.toAbi(b)));
     const rep: u80 = @bitCast(x);
 
     if (rep == expected)

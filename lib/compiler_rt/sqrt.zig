@@ -282,7 +282,10 @@ pub fn sqrt(x: f64) callconv(.c) f64 {
     return y;
 }
 
-pub fn __sqrtx(x: f80) callconv(.c) f80 {
+pub fn __sqrtx(x: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(sqrt_f80(compiler_rt.f80.fromAbi(x)));
+}
+fn sqrt_f80(x: f80) f80 {
     var ix: u80 = @bitCast(x);
     var top = ix >> 64;
 
@@ -656,39 +659,39 @@ test "sqrt" {
 
 test "__sqrtx" {
     // sqrt(±0) is ±0
-    try std.testing.expectEqual(__sqrtx(0x0.0p0), 0x0.0p0);
-    try std.testing.expectEqual(__sqrtx(-0x0.0p0), -0x0.0p0);
+    try std.testing.expectEqual(sqrt_f80(0x0.0p0), 0x0.0p0);
+    try std.testing.expectEqual(sqrt_f80(-0x0.0p0), -0x0.0p0);
     // sqrt(+max) is finite
-    try std.testing.expectEqual(__sqrtx(math.floatMax(f80)), 0x1.FFFFFFFFFFFFFFFEp8191);
+    try std.testing.expectEqual(sqrt_f80(math.floatMax(f80)), 0x1.FFFFFFFFFFFFFFFEp8191);
     // sqrt(4)=2
-    try std.testing.expectEqual(__sqrtx(0x1p2), 0x1p1);
+    try std.testing.expectEqual(sqrt_f80(0x1p2), 0x1p1);
     // sqrt(x) for x=1, 1±ulp
-    try std.testing.expectEqual(__sqrtx(0x1p0), 0x1p0);
-    try std.testing.expectEqual(__sqrtx(0x1p0 + math.floatEps(f80)), 0x1p0);
-    try std.testing.expectEqual(__sqrtx(0x1p0 - math.floatEps(f80)), 0x1.FFFFFFFFFFFFFFFEp-1);
+    try std.testing.expectEqual(sqrt_f80(0x1p0), 0x1p0);
+    try std.testing.expectEqual(sqrt_f80(0x1p0 + math.floatEps(f80)), 0x1p0);
+    try std.testing.expectEqual(sqrt_f80(0x1p0 - math.floatEps(f80)), 0x1.FFFFFFFFFFFFFFFEp-1);
     // sqrt(+min) is non-zero
-    try std.testing.expectEqual(__sqrtx(math.floatMin(f80)), 0x1p-8191);
+    try std.testing.expectEqual(sqrt_f80(math.floatMin(f80)), 0x1p-8191);
     // sqrt(min subnormal) is non-zero
-    try std.testing.expectEqual(__sqrtx(math.floatTrueMin(f80)), 0x1.6A09E667F3BCC908p-8223);
+    try std.testing.expectEqual(sqrt_f80(math.floatTrueMin(f80)), 0x1.6A09E667F3BCC908p-8223);
     // sqrt(inf) is inf
-    try std.testing.expect(math.isInf(__sqrtx(math.inf(f80))));
+    try std.testing.expect(math.isInf(sqrt_f80(math.inf(f80))));
     // sqrt(nan) is nan
-    try std.testing.expect(math.isNan(__sqrtx(math.nan(f80))));
+    try std.testing.expect(math.isNan(sqrt_f80(math.nan(f80))));
     // sqrt(-ve) is nan
-    try std.testing.expect(math.isNan(__sqrtx(-0x1p-16442)));
-    try std.testing.expect(math.isNan(__sqrtx(-0x1p0)));
-    try std.testing.expect(math.isNan(__sqrtx(-math.inf(f80))));
+    try std.testing.expect(math.isNan(sqrt_f80(-0x1p-16442)));
+    try std.testing.expect(math.isNan(sqrt_f80(-0x1p0)));
+    try std.testing.expect(math.isNan(sqrt_f80(-math.inf(f80))));
     // random arguments
-    try std.testing.expectEqual(__sqrtx(0x1.087F3953486918A4p15482), 0x1.0436BBE03D02F32p7741);
-    try std.testing.expectEqual(__sqrtx(0x1.530CF9E2AE84D8Fp-6330), 0x1.269CFEF51933BE58p-3165);
-    try std.testing.expectEqual(__sqrtx(0x1.3F971515EADD574Ap5713), 0x1.9483232AB780B006p2856);
-    try std.testing.expectEqual(__sqrtx(0x1.4CC0DC7379222954p864), 0x1.23DD4D0A4758C2Cp432);
-    try std.testing.expectEqual(__sqrtx(0x1.920E5649559A839Ep-3181), 0x1.C5B5BC0F98DD83D2p-1591);
-    try std.testing.expectEqual(__sqrtx(0x1.2E59726F87CD1746p-629), 0x1.8973327E95CB350Cp-315);
-    try std.testing.expectEqual(__sqrtx(0x1.D3A16391F57B4D64p-9034), 0x1.59FF08B7DEEF5DB2p-4517);
-    try std.testing.expectEqual(__sqrtx(0x1.E7053D8DAA49BCEEp-11411), 0x1.F35AA3EA5E18E344p-5706);
-    try std.testing.expectEqual(__sqrtx(0x1.797ED0B05DD4A984p7521), 0x1.B7A22E40C6A7867Ap3760);
-    try std.testing.expectEqual(__sqrtx(0x1.FC50806445C7226Ap15371), 0x1.FE2766142653F5BEp7685);
+    try std.testing.expectEqual(sqrt_f80(0x1.087F3953486918A4p15482), 0x1.0436BBE03D02F32p7741);
+    try std.testing.expectEqual(sqrt_f80(0x1.530CF9E2AE84D8Fp-6330), 0x1.269CFEF51933BE58p-3165);
+    try std.testing.expectEqual(sqrt_f80(0x1.3F971515EADD574Ap5713), 0x1.9483232AB780B006p2856);
+    try std.testing.expectEqual(sqrt_f80(0x1.4CC0DC7379222954p864), 0x1.23DD4D0A4758C2Cp432);
+    try std.testing.expectEqual(sqrt_f80(0x1.920E5649559A839Ep-3181), 0x1.C5B5BC0F98DD83D2p-1591);
+    try std.testing.expectEqual(sqrt_f80(0x1.2E59726F87CD1746p-629), 0x1.8973327E95CB350Cp-315);
+    try std.testing.expectEqual(sqrt_f80(0x1.D3A16391F57B4D64p-9034), 0x1.59FF08B7DEEF5DB2p-4517);
+    try std.testing.expectEqual(sqrt_f80(0x1.E7053D8DAA49BCEEp-11411), 0x1.F35AA3EA5E18E344p-5706);
+    try std.testing.expectEqual(sqrt_f80(0x1.797ED0B05DD4A984p7521), 0x1.B7A22E40C6A7867Ap3760);
+    try std.testing.expectEqual(sqrt_f80(0x1.FC50806445C7226Ap15371), 0x1.FE2766142653F5BEp7685);
 }
 
 test "sqrtq" {

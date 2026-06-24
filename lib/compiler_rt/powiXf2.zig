@@ -48,8 +48,8 @@ pub fn __powitf2(a: f128, b: i32) callconv(.c) f128 {
     return powiXf2(f128, a, b);
 }
 
-pub fn __powixf2(a: f80, b: i32) callconv(.c) f80 {
-    return powiXf2(f80, a, b);
+pub fn __powixf2(a: compiler_rt.f80.Abi, b: i32) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(powiXf2(f80, compiler_rt.f80.fromAbi(a), b));
 }
 
 test {

@@ -29,8 +29,8 @@ pub fn fmin(x: f64, y: f64) callconv(.c) f64 {
     return generic_fmin(f64, x, y);
 }
 
-pub fn __fminx(x: f80, y: f80) callconv(.c) f80 {
-    return generic_fmin(f80, x, y);
+pub fn __fminx(x: compiler_rt.f80.Abi, y: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(generic_fmin(f80, compiler_rt.f80.fromAbi(x), compiler_rt.f80.fromAbi(y)));
 }
 
 pub fn fminq(x: f128, y: f128) callconv(.c) f128 {

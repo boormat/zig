@@ -1,4 +1,5 @@
 const builtin = @import("builtin");
+const compiler_rt = @This();
 const ofmt_c = builtin.object_format == .c;
 const native_endian = builtin.cpu.arch.endian();
 
@@ -404,55 +405,88 @@ pub const want_ppc_abi = builtin.cpu.arch.isPowerPC();
 
 pub const want_float_exceptions = !builtin.cpu.arch.isWasm();
 
-/// This governs whether to use these symbol names for f16/f32 conversions
-/// rather than the standard names:
-/// * __gnu_f2h_ieee
-/// * __gnu_h2f_ieee
-/// Known correct configurations:
-///   x86_64-freestanding-none => true
-///   x86_64-linux-none => true
-///   x86_64-linux-gnu => true
-///   x86_64-linux-musl => true
-///   x86_64-linux-eabi => true
-///   arm-linux-musleabihf => true
-///   arm-linux-gnueabihf => true
-///   arm-linux-eabihf => false
-///   wasm32-wasi-musl => false
-///   wasm32-freestanding-none => false
-///   x86_64-windows-gnu => true
-///   x86_64-windows-msvc => true
-///   any-macos-any => false
-pub const gnu_f16_abi = switch (builtin.cpu.arch) {
-    .wasm32,
-    .wasm64,
-    .riscv64,
-    .riscv64be,
-    .riscv32,
-    .riscv32be,
-    => false,
-
-    .x86, .x86_64 => true,
-
-    .arm, .armeb, .thumb, .thumbeb => switch (builtin.abi) {
-        .eabi, .eabihf => false,
-        else => true,
-    },
-
-    else => !builtin.os.tag.isDarwin(),
-};
-
 pub const want_sparc_abi = builtin.cpu.arch.isSPARC();
 
-pub fn F16T(comptime OtherType: type) type {
-    return switch (builtin.cpu.arch) {
-        .x86, .x86_64 => if (builtin.target.os.tag.isDarwin()) switch (OtherType) {
-            // Starting with LLVM 16, Darwin uses different abi for f16
-            // depending on the type of the other return/argument..???
-            f32, f64 => u16,
-            f80, f128 => f16,
-            else => unreachable,
-        } else f16,
-        else => f16,
+pub const @"f16" = struct {
+    /// This governs whether to use these symbol names for f16/f32 conversions
+    /// rather than the standard names:
+    /// * __gnu_f2h_ieee
+    /// * __gnu_h2f_ieee
+    /// Known correct configurations:
+    ///   x86_64-freestanding-none => true
+    ///   x86_64-linux-none => true
+    ///   x86_64-linux-gnu => true
+    ///   x86_64-linux-musl => true
+    ///   x86_64-linux-eabi => true
+    ///   arm-linux-musleabihf => true
+    ///   arm-linux-gnueabihf => true
+    ///   arm-linux-eabihf => false
+    ///   wasm32-wasi-musl => false
+    ///   wasm32-freestanding-none => false
+    ///   x86_64-windows-gnu => true
+    ///   x86_64-windows-msvc => true
+    ///   any-macos-any => false
+    pub const gnu_abi = switch (builtin.cpu.arch) {
+        .wasm32,
+        .wasm64,
+        .riscv64,
+        .riscv64be,
+        .riscv32,
+        .riscv32be,
+        => false,
+
+        .x86, .x86_64 => true,
+
+        .arm, .armeb, .thumb, .thumbeb => switch (builtin.abi) {
+            .eabi, .eabihf => false,
+            else => true,
+        },
+
+        else => !builtin.os.tag.isDarwin(),
+    };
+
+    pub fn Abi(comptime OtherType: type) type {
+        return switch (builtin.cpu.arch) {
+            .x86, .x86_64 => if (builtin.target.os.tag.isDarwin()) switch (OtherType) {
+                // Starting with LLVM 16, Darwin uses different abi for f16
+                // depending on the type of the other return/argument..???
+                f32, f64 => u16,
+                f80, f128 => f16,
+                else => unreachable,
+            } else f16,
+            else => f16,
+        };
+    }
+};
+
+pub const @"f80" = switch (builtin.target.cTypeBitSize(.longdouble)) {
+    else => struct {
+        pub const Abi = extern struct { mantissa: u64, exponent: u16 };
+        const Repr = packed struct { mantissa: u64, exponent: u16 };
+        pub fn toAbi(raw: f80) Abi {
+            const repr: Repr = @bitCast(raw);
+            return .{ .mantissa = repr.mantissa, .exponent = repr.exponent };
+        }
+        pub fn fromAbi(abi: Abi) f80 {
+            const repr: Repr = .{ .mantissa = abi.mantissa, .exponent = abi.exponent };
+            return @bitCast(repr);
+        }
+    },
+    80 => struct {
+        pub const Abi = f80;
+        pub fn toAbi(raw: f80) Abi {
+            return raw;
+        }
+        pub fn fromAbi(abi: Abi) f80 {
+            return abi;
+        }
+    },
+};
+
+pub fn Complex(comptime T: type) type {
+    return extern struct {
+        real: T,
+        imag: T,
     };
 }
 
@@ -588,8 +622,8 @@ pub inline fn fneg(a: anytype) @TypeOf(a) {
     return @bitCast(negated);
 }
 
-fn __negxf2(a: f80) callconv(.c) f80 {
-    return fneg(a);
+fn __negxf2(a: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(fneg(compiler_rt.f80.fromAbi(a)));
 }
 
 fn __neghf2(a: f16) callconv(.c) f16 {

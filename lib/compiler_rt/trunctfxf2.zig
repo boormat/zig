@@ -7,7 +7,7 @@ comptime {
     symbol(&__trunctfxf2, "__trunctfxf2");
 }
 
-pub fn __trunctfxf2(a: f128) callconv(.c) f80 {
+pub fn __trunctfxf2(a: f128) callconv(.c) compiler_rt.f80.Abi {
     const src_sig_bits = math.floatMantissaBits(f128);
     const dst_sig_bits = math.floatMantissaBits(f80) - 1; // -1 for the integer bit
 
@@ -63,5 +63,5 @@ pub fn __trunctfxf2(a: f128) callconv(.c) f80 {
     }
 
     res.exp |= sign;
-    return res.toFloat();
+    return compiler_rt.f80.toAbi(res.toFloat());
 }

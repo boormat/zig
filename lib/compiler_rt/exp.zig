@@ -189,7 +189,10 @@ pub fn exp(x_: f64) callconv(.c) f64 {
     }
 }
 
-pub fn __expx(a: f80) callconv(.c) f80 {
+pub fn __expx(a: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(exp_f80(compiler_rt.f80.fromAbi(a)));
+}
+fn exp_f80(a: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(expq(a));
 }

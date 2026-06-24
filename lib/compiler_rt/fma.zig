@@ -90,7 +90,10 @@ pub fn fma(x: f64, y: f64, z: f64) callconv(.c) f64 {
     }
 }
 
-pub fn __fmax(a: f80, b: f80, c: f80) callconv(.c) f80 {
+pub fn __fmax(a: compiler_rt.f80.Abi, b: compiler_rt.f80.Abi, c: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(fma_f80(compiler_rt.f80.fromAbi(a), compiler_rt.f80.fromAbi(b), compiler_rt.f80.fromAbi(c)));
+}
+fn fma_f80(a: f80, b: f80, c: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(fmaq(a, b, c));
 }

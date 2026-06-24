@@ -1,17 +1,17 @@
 const builtin = @import("builtin");
-
 const std = @import("std");
 const math = std.math;
+
+const compiler_rt = @import("../compiler_rt.zig");
 
 const __extendhfsf2 = @import("extendhfsf2.zig").__extendhfsf2;
 const __extendhftf2 = @import("extendhftf2.zig").__extendhftf2;
 const __extendsftf2 = @import("extendsftf2.zig").__extendsftf2;
 const __extenddftf2 = @import("extenddftf2.zig").__extenddftf2;
 const __extenddfxf2 = @import("extenddfxf2.zig").__extenddfxf2;
-const F16T = @import("../compiler_rt.zig").F16T;
 
 fn test__extenddfxf2(a: f64, expected: u80) !void {
-    const x = __extenddfxf2(a);
+    const x = compiler_rt.f80.fromAbi(__extenddfxf2(a));
 
     const rep: u80 = @bitCast(x);
     if (rep == expected)
@@ -47,7 +47,7 @@ fn test__extenddftf2(a: f64, expected_hi: u64, expected_lo: u64) !void {
 }
 
 fn test__extendhfsf2(a: u16, expected: u32) !void {
-    const x = __extendhfsf2(@as(F16T(f32), @bitCast(a)));
+    const x = __extendhfsf2(@as(compiler_rt.f16.Abi(f32), @bitCast(a)));
     const rep: u32 = @bitCast(x);
 
     if (rep == expected) {
@@ -212,7 +212,7 @@ fn makeInf32() f32 {
 }
 
 fn test__extendhftf2(a: u16, expected_hi: u64, expected_lo: u64) !void {
-    const x = __extendhftf2(@as(F16T(f128), @bitCast(a)));
+    const x = __extendhftf2(@as(compiler_rt.f16.Abi(f128), @bitCast(a)));
 
     const rep: u128 = @bitCast(x);
     const hi: u64 = @intCast(rep >> 64);

@@ -1,6 +1,6 @@
 const compiler_rt = @import("../compiler_rt.zig");
 const symbol = @import("../compiler_rt.zig").symbol;
-const mulc3 = @import("./mulc3.zig");
+const mulc3 = @import("./mulc3.zig").mulc3;
 
 comptime {
     if (@import("builtin").zig_backend != .stage2_c) {
@@ -10,6 +10,7 @@ comptime {
     }
 }
 
-pub fn __multc3(a: f128, b: f128, c: f128, d: f128) callconv(.c) mulc3.Complex(f128) {
-    return mulc3.mulc3(f128, a, b, c, d);
+pub fn __multc3(a: f128, b: f128, c: f128, d: f128) callconv(.c) compiler_rt.Complex(f128) {
+    const real, const imag = mulc3(f128, a, b, c, d);
+    return .{ .real = real, .imag = imag };
 }

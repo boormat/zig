@@ -432,7 +432,10 @@ pub fn log(x: f64) callconv(.c) f64 {
     return @bitCast(y);
 }
 
-pub fn __logx(a: f80) callconv(.c) f80 {
+pub fn __logx(a: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(log_f80(compiler_rt.f80.fromAbi(a)));
+}
+fn log_f80(a: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(logq(a));
 }

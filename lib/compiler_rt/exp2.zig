@@ -156,7 +156,10 @@ pub fn exp2(x: f64) callconv(.c) f64 {
     return math.scalbn(r, ik);
 }
 
-pub fn __exp2x(x: f80) callconv(.c) f80 {
+pub fn __exp2x(x: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(exp2_f80(compiler_rt.f80.fromAbi(x)));
+}
+fn exp2_f80(x: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(exp2q(x));
 }

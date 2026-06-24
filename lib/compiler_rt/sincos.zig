@@ -192,13 +192,16 @@ pub fn sincos(x: f64, r_sin: *f64, r_cos: *f64) callconv(.c) void {
     }
 }
 
-pub fn sincosx(x: f80, r_sin: *f80, r_cos: *f80) callconv(.c) void {
+pub fn sincosx(x: compiler_rt.f80.Abi, r_sin: *compiler_rt.f80.Abi, r_cos: *compiler_rt.f80.Abi) callconv(.c) void {
+    const s, const c = sincos_f80(compiler_rt.f80.fromAbi(x));
+    r_sin.* = compiler_rt.f80.toAbi(s);
+    r_cos.* = compiler_rt.f80.toAbi(c);
+}
+fn sincos_f80(x: f80) struct { f80, f80 } {
     const se = ld.signExponent(x) & 0x7fff;
     if (se == 0x7fff) {
         const result = x - x;
-        r_sin.* = result;
-        r_cos.* = result;
-        return;
+        return .{ result, result };
     }
 
     if (@abs(x) < trig.pi_4) {
@@ -207,38 +210,22 @@ pub fn sincosx(x: f80, r_sin: *f80, r_cos: *f80) callconv(.c) void {
             if (compiler_rt.want_float_exceptions and se == 0) {
                 mem.doNotOptimizeAway(x * 0x1p-120);
             }
-            r_sin.* = x;
             // raise inexact if x!=0
-            r_cos.* = 1.0 + x;
-            return;
+            return .{ x, 1.0 + x };
         }
-        r_sin.* = trig.sinx(x, 0.0, 0);
-        r_cos.* = trig.cosx(x, 0.0);
-        return;
+        return .{ trig.sinx(x, 0.0, 0), trig.cosx(x, 0.0) };
     }
 
     var y: [2]f80 = undefined;
     const n = rem_pio2l(f80, x, &y);
     const s = trig.sinx(y[0], y[1], 1);
     const c = trig.cosx(y[0], y[1]);
-    switch (n & 3) {
-        0 => {
-            r_sin.* = s;
-            r_cos.* = c;
-        },
-        1 => {
-            r_sin.* = c;
-            r_cos.* = -s;
-        },
-        2 => {
-            r_sin.* = -s;
-            r_cos.* = -c;
-        },
-        else => {
-            r_sin.* = -c;
-            r_cos.* = s;
-        },
-    }
+    return switch (@as(u2, @truncate(@as(u32, @bitCast(n))))) {
+        0 => .{ s, c },
+        1 => .{ c, -s },
+        2 => .{ -s, -c },
+        3 => .{ -c, s },
+    };
 }
 
 pub fn sincosq(x: f128, r_sin: *f128, r_cos: *f128) callconv(.c) void {
@@ -303,7 +290,11 @@ fn testSincosSpecial(comptime T: type) !void {
     const f = switch (T) {
         f32 => sincosf,
         f64 => sincos,
-        f80 => sincosx,
+        f80 => struct {
+            fn sincos(x: f80, r_sin: *f80, r_cos: *f80) void {
+                r_sin.*, r_cos.* = sincos_f80(x);
+            }
+        }.sincos,
         f128 => sincosq,
         else => @compileError("unimplemented"),
     };
@@ -413,31 +404,31 @@ test "sincos80.normal" {
     var s: f80 = undefined;
     var c: f80 = undefined;
 
-    sincosx(0.0, &s, &c);
+    s, c = sincos_f80(0.0);
     try expectApproxEqAbs(@as(f80, 0.0), s, epsilon);
     try expectApproxEqAbs(@as(f80, 1.0), c, epsilon);
 
-    sincosx(0.2, &s, &c);
+    s, c = sincos_f80(0.2);
     try expectApproxEqAbs(@as(f80, 0.19866933079506121545941262711838975), s, epsilon);
     try expectApproxEqAbs(@as(f80, 0.98006657784124163112419651674816888), c, epsilon);
 
-    sincosx(0.8923, &s, &c);
+    s, c = sincos_f80(0.8923);
     try expectApproxEqAbs(@as(f80, 0.77851733855773487830689285621486050), s, epsilon);
     try expectApproxEqAbs(@as(f80, 0.62762309833608037003563995939286067), c, epsilon);
 
-    sincosx(1.5, &s, &c);
+    s, c = sincos_f80(1.5);
     try expectApproxEqAbs(@as(f80, 0.99749498660405443094172337114148732), s, epsilon);
     try expectApproxEqAbs(@as(f80, 0.070737201667702910088189851434268747), c, epsilon);
 
-    sincosx(-1.5, &s, &c);
+    s, c = sincos_f80(-1.5);
     try expectApproxEqAbs(@as(f80, -0.99749498660405443094172337114148732), s, epsilon);
     try expectApproxEqAbs(@as(f80, 0.070737201667702910088189851434268747), c, epsilon);
 
-    sincosx(37.45, &s, &c);
+    s, c = sincos_f80(37.45);
     try expectApproxEqAbs(@as(f80, -0.24654331551411356504), s, epsilon);
     try expectApproxEqAbs(@as(f80, 0.9691317730707771246), c, epsilon);
 
-    sincosx(89.123, &s, &c);
+    s, c = sincos_f80(89.123);
     try expectApproxEqAbs(@as(f80, 0.91616527666226951006), s, epsilon);
     try expectApproxEqAbs(@as(f80, 0.4008006809354834001), c, epsilon);
 }

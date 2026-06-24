@@ -9,6 +9,6 @@ comptime {
     }
 }
 
-pub fn __trunctfhf2(a: f128) callconv(.c) compiler_rt.F16T(f128) {
+pub fn __trunctfhf2(a: f128) callconv(.c) compiler_rt.f16.Abi(f128) {
     return @bitCast(truncf(f16, f128, a));
 }

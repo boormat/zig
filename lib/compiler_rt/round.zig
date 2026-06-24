@@ -100,7 +100,10 @@ pub fn round(x_: f64) callconv(.c) f64 {
     }
 }
 
-pub fn __roundx(x: f80) callconv(.c) f80 {
+pub fn __roundx(x: compiler_rt.f80.Abi) callconv(.c) compiler_rt.f80.Abi {
+    return compiler_rt.f80.toAbi(round_f80(compiler_rt.f80.fromAbi(x)));
+}
+fn round_f80(x: f80) f80 {
     // TODO: more efficient implementation
     return @floatCast(roundq(x));
 }
