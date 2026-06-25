@@ -1099,7 +1099,6 @@ static inline bool zig_subo_i32(int32_t *res, int32_t lhs, int32_t rhs, uint8_t 
     return overflow || full_res < zig_minInt_i(32, bits) || full_res > zig_maxInt_i(32, bits);
 }
 
-
 static inline bool zig_subo_u64(uint64_t *res, uint64_t lhs, uint64_t rhs, uint8_t bits) {
 #if zig_has_builtin(sub_overflow) || defined(zig_gcc)
     uint64_t full_res;
@@ -3791,8 +3790,7 @@ typedef __float80 zig_f80;
 #else
 #undef zig_has_f80
 #define zig_has_f80 0
-#define zig_repr_f80 u128
-typedef zig_u128 zig_f80;
+typedef struct { uint64_t mantissa; uint16_t exponent; } zig_f80;
 #define zig_make_f80(fp, repr) repr
 #undef zig_make_special_f80
 #define zig_make_special_f80(sign, name, arg, repr) repr
@@ -3864,17 +3862,51 @@ typedef zig_f128 zig_c_longdouble;
 typedef long double zig_c_longdouble;
 #endif
 
-#define zig_bitCast_float(Type, ReprType) \
-    static inline zig_##Type zig_bitCast_##Type(ReprType repr) { \
-        zig_##Type result; \
-        memcpy(&result, &repr, sizeof(result)); \
-        return result; \
+#define zig_bitCast_float_0(w) \
+    res = arg
+#define zig_bitCast_float_1(w) \
+    memcpy(&res, &arg, sizeof(zig_f##w))
+#define zig_bitCast_float(w, iw, UnsignedReprType, SignedReprType) \
+    static inline zig_f##w zig_bitCast_f##w##_u##iw(UnsignedReprType arg) { \
+        zig_f##w res; \
+        zig_expand_concat(zig_bitCast_float_, zig_has_f##w)(w); \
+        return res; \
+    } \
+    static inline zig_f##w zig_bitCast_f##w##_i##iw(SignedReprType arg) { \
+        zig_f##w res; \
+        zig_expand_concat(zig_bitCast_float_, zig_has_f##w)(w); \
+        return res; \
+    } \
+    static inline UnsignedReprType zig_bitCast_u##iw##_f##w(zig_f##w arg) { \
+        UnsignedReprType res; \
+        zig_expand_concat(zig_bitCast_float_, zig_has_f##w)(w); \
+        return zig_wrap_u##iw(res, w); \
+    } \
+    static inline SignedReprType zig_bitCast_i##iw##_f##w(zig_f##w arg) { \
+        SignedReprType res; \
+        zig_expand_concat(zig_bitCast_float_, zig_has_f##w)(w); \
+        return zig_wrap_i##iw(res, w); \
     }
-zig_bitCast_float(f16, uint16_t)
-zig_bitCast_float(f32, uint32_t)
-zig_bitCast_float(f64, uint64_t)
-zig_bitCast_float(f80, zig_u128)
-zig_bitCast_float(f128, zig_u128)
+zig_bitCast_float(16, 16, uint16_t, int16_t)
+zig_bitCast_float(32, 32, uint32_t, int32_t)
+zig_bitCast_float(64, 64, uint64_t, int64_t)
+#if zig_has_f80
+zig_bitCast_float(80, 128, zig_u128, zig_i128)
+#else
+static inline zig_f80 zig_bitCast_f80_u128(zig_u128 arg) {
+    return (zig_f80){ .mantissa = zig_lo_u128(arg), .exponent = (uint16_t)zig_hi_u128(arg) };
+}
+static inline zig_f80 zig_bitCast_f80_i128(zig_i128 arg) {
+    return (zig_f80){ .mantissa = zig_lo_i128(arg), .exponent = (uint16_t)zig_hi_i128(arg) };
+}
+static inline zig_u128 zig_bitCast_u128_f80(zig_f80 arg) {
+    return zig_make_u128(arg.exponent, arg.mantissa);
+}
+static inline zig_i128 zig_bitCast_i128_f80(zig_f80 arg) {
+    return zig_make_i128((int16_t)arg.exponent, arg.mantissa);
+}
+#endif
+zig_bitCast_float(128, 128, zig_u128, zig_i128)
 
 #define zig_convert_builtin(ExternResType, ResType, operation, ExternArgType, ArgType, version) \
     zig_extern ExternResType zig_expand_concat(zig_expand_concat(zig_expand_concat(__##operation, \
@@ -3924,18 +3956,22 @@ zig_convert_builtin(zig_f64,             zig_f64,  extend, zig_f32,             
 
 #endif /* __ARM_EABI__ */
 
-#define zig_float_negate_builtin_0(w, c, sb) \
-    zig_expand_concat(zig_xor_, zig_repr_f##w)(arg, zig_make_f##w(-0x0.0p0, c sb))
-#define zig_float_negate_builtin_1(w, c, sb) -arg
-#define zig_float_negate_builtin(w, c, sb) \
+#define zig_float_negate_builtin_0(w, sb) \
+    zig_expand_concat(zig_xor_, zig_repr_f##w)(arg, zig_make_f##w(-0x0.0p0, sb))
+#define zig_float_negate_builtin_1(w, sb) -arg
+#define zig_float_negate_builtin(w, sb) \
     static inline zig_f##w zig_neg_f##w(zig_f##w arg) { \
-        return zig_expand_concat(zig_float_negate_builtin_, zig_has_f##w)(w, c, sb); \
+        return zig_expand_concat(zig_float_negate_builtin_, zig_has_f##w)(w, sb); \
     }
-zig_float_negate_builtin(16,               ,  UINT16_C(1) << 15              )
-zig_float_negate_builtin(32,               ,  UINT32_C(1) << 31              )
-zig_float_negate_builtin(64,               ,  UINT64_C(1) << 63              )
-zig_float_negate_builtin(80,  zig_make_u128, (UINT64_C(1) << 15, UINT64_C(0)))
-zig_float_negate_builtin(128, zig_make_u128, (UINT64_C(1) << 63, UINT64_C(0)))
+zig_float_negate_builtin(16,                UINT16_C(1) << 15              )
+zig_float_negate_builtin(32,                UINT32_C(1) << 31              )
+zig_float_negate_builtin(64,                UINT64_C(1) << 63              )
+zig_float_negate_builtin(128, zig_make_u128(UINT64_C(1) << 63, UINT64_C(0)))
+
+#undef zig_float_negate_builtin_0
+#define zig_float_negate_builtin_0(w, sb) \
+    (zig_f##w){ .mantissa = arg.mantissa, .exponent = zig_xor_u16(arg.exponent, sb) }
+zig_float_negate_builtin(80, UINT16_C(1) << 15)
 
 #define zig_float_less_builtin_0(Type, operation) \
     zig_extern int32_t zig_expand_concat(zig_expand_concat(__##operation, \

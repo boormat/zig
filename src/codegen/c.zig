@@ -958,9 +958,6 @@ pub const DeclGen = struct {
                 const bits = ty.floatBits(target);
                 const f128_val = val.toFloat(f128, zcu);
 
-                // All unsigned ints matching float types are pre-allocated.
-                const repr_ty = pt.intType(.unsigned, bits) catch unreachable;
-
                 assert(bits <= 128);
                 var repr_val_limbs: [BigInt.calcTwosCompLimbCount(128)]BigIntLimb = undefined;
                 var repr_val_big = BigInt.Mutable{
@@ -978,7 +975,6 @@ pub const DeclGen = struct {
                     else => unreachable,
                 }
 
-                var empty = true;
                 if (std.math.isFinite(f128_val)) {
                     try w.writeAll("zig_make_");
                     try dg.renderTypeForBuiltinFnName(w, ty);
@@ -992,7 +988,6 @@ pub const DeclGen = struct {
                         else => unreachable,
                     }
                     try w.writeAll(", ");
-                    empty = false;
                 } else {
                     // isSignalNan is equivalent to isNan currently, and MSVC doesn't have nans, so prefer nan
                     const operation = if (std.math.isNan(f128_val))
@@ -1037,13 +1032,40 @@ pub const DeclGen = struct {
                         else => unreachable,
                     };
                     try w.writeAll(", ");
-                    empty = false;
                 }
-                try w.print("{f}", .{try dg.fmtIntLiteralHex(
-                    try pt.intValue_big(repr_ty, repr_val_big.toConst()),
-                    location,
-                )});
-                if (!empty) try w.writeByte(')');
+                switch (bits) {
+                    else => {
+                        // All unsigned ints matching float types are pre-allocated.
+                        const repr_ty = pt.intType(.unsigned, bits) catch unreachable;
+                        try w.print("{f}", .{try dg.fmtIntLiteralHex(
+                            try pt.intValue_big(repr_ty, repr_val_big.toConst()),
+                            location,
+                        )});
+                    },
+                    80 => {
+                        const repr: packed struct(u80) { mantissa: u64, exponent: u16 } =
+                            @bitCast(val.toFloat(f80, zcu));
+                        try w.print("((zig_f80){{ .mantissa = {f}, .exponent = {f} }})", .{
+                            fmtUnsignedIntLiteralSmall(
+                                target,
+                                .uint64_t,
+                                repr.mantissa,
+                                location == .static_initializer,
+                                16,
+                                .lower,
+                            ),
+                            fmtUnsignedIntLiteralSmall(
+                                target,
+                                .uint16_t,
+                                repr.exponent,
+                                location == .static_initializer,
+                                16,
+                                .lower,
+                            ),
+                        });
+                    },
+                }
+                try w.writeByte(')');
             },
             .slice => |slice| {
                 if (!location.isInitializer()) {
@@ -4454,19 +4476,18 @@ fn airBitCast(f: *Function, inst: Air.Inst.Index) Error!CValue {
         try v.elem(f, w);
         try w.writeAll(" != 0;");
         try f.newline();
-    } else if (dest_scalar_ty.isRuntimeFloat()) {
-        // For int->float, just do a memcpy.
-        assert(operand_scalar_ty.isAbiInt(zcu));
-        try w.writeAll("memcpy(&");
+    } else if (dest_scalar_ty.isRuntimeFloat() or operand_scalar_ty.isRuntimeFloat()) {
+        assert(dest_scalar_ty.isAbiInt(zcu) or operand_scalar_ty.isAbiInt(zcu));
         try f.writeCValue(w, dest_local, .other);
         try v.elem(f, w);
-        try w.writeAll(", &");
-        switch (operand) {
-            .constant => |val| try f.dg.renderValueAsLvalue(w, val),
-            else => try f.writeCValue(w, operand, .other),
-        }
+        try w.writeAll(" = zig_bitCast_");
+        try f.dg.renderTypeForBuiltinFnName(w, dest_scalar_ty);
+        try w.writeByte('_');
+        try f.dg.renderTypeForBuiltinFnName(w, operand_scalar_ty);
+        try w.writeByte('(');
+        try f.writeCValue(w, operand, .other);
         try v.elem(f, w);
-        try w.print(", {d});", .{@min(operand_scalar_ty.abiSize(zcu), dest_scalar_ty.abiSize(zcu))});
+        try w.writeAll(");");
         try f.newline();
     } else {
         // The only remaining possibility is that the result is an integer. We will need to use

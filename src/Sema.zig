@@ -25374,10 +25374,10 @@ pub fn explainWhyTypeIsNotExtern(
         .@"opaque",
         .spirv,
         .bool,
-        .float,
         .@"anyframe",
         => unreachable, // these *are* allowed
 
+        .float => try sema.errNote(src_loc, msg, "'f80' is not extern compatible on this target", .{}),
         .pointer => if (ty.isSlice(zcu)) {
             try sema.errNote(src_loc, msg, "slices have no guaranteed in-memory representation", .{});
         } else {

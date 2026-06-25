@@ -944,7 +944,10 @@ pub fn abiAlignment(ty: Type, zcu: *const Zcu) Alignment {
             if (vector_type.len == 0) return .@"1";
             switch (zcu.comp.getZigBackend()) {
                 else => {
-                    const elem_bits: u32 = @intCast(Type.fromInterned(vector_type.child).bitSize(zcu));
+                    const elem_ty: Type = .fromInterned(vector_type.child);
+                    if (elem_ty.isRuntimeFloat() and elem_ty.floatBits(target) == 80 and
+                        target.cTypeBitSize(.longdouble) != 80) return elem_ty.abiAlignment(zcu);
+                    const elem_bits: u32 = @intCast(elem_ty.bitSize(zcu));
                     if (elem_bits == 0) return .@"1";
                     const bytes = ((elem_bits * vector_type.len) + 7) / 8;
                     const arch = target.cpu.arch;
@@ -1020,7 +1023,10 @@ pub fn abiAlignment(ty: Type, zcu: *const Zcu) Alignment {
             },
             .f80 => switch (target.cTypeBitSize(.longdouble)) {
                 80 => cTypeAlign(target, .longdouble),
-                else => Type.u80.abiAlignment(zcu),
+                else => .fromByteUnits(@max(
+                    std.zig.target.intAlignment(target, 64),
+                    std.zig.target.intAlignment(target, 16),
+                )),
             },
             .f128 => switch (target.cTypeBitSize(.longdouble)) {
                 128 => cTypeAlign(target, .longdouble),
@@ -1105,7 +1111,11 @@ pub fn abiSize(ty: Type, zcu: *const Zcu) u64 {
         .vector_type => |vec| {
             const elem_ty: Type = .fromInterned(vec.child);
             const bytes = switch (zcu.comp.getZigBackend()) {
-                else => std.math.divCeil(u64, vec.len * elem_ty.bitSize(zcu), 8) catch unreachable,
+                else => if (elem_ty.isRuntimeFloat() and elem_ty.floatBits(target) == 80 and
+                    target.cTypeBitSize(.longdouble) != 80)
+                    vec.len * elem_ty.abiSize(zcu)
+                else
+                    std.math.divCeil(u64, vec.len * elem_ty.bitSize(zcu), 8) catch unreachable,
                 .stage2_c, .stage2_wasm => vec.len * elem_ty.abiSize(zcu),
                 .stage2_x86_64 => switch (elem_ty.toIntern()) {
                     .bool_type => std.math.divCeil(u64, vec.len, 8) catch unreachable,
@@ -1177,7 +1187,13 @@ pub fn abiSize(ty: Type, zcu: *const Zcu) u64 {
             .f64 => 8,
             .f80 => switch (target.cTypeBitSize(.longdouble)) {
                 80 => target.cTypeByteSize(.longdouble),
-                else => Type.u80.abiSize(zcu),
+                else => {
+                    const mantissa_align: Alignment = .fromByteUnits(std.zig.target.intAlignment(target, 64));
+                    const exponent_align: Alignment = .fromByteUnits(std.zig.target.intAlignment(target, 16));
+                    const mantissa_size = std.zig.target.intByteSize(target, 64);
+                    const exponent_size = std.zig.target.intByteSize(target, 16);
+                    return mantissa_align.maxStrict(exponent_align).forward(exponent_align.forward(mantissa_size) + exponent_size);
+                },
             },
             .f128 => 16,
 
@@ -2423,10 +2439,7 @@ pub fn defaultStructFieldAlignment(
     assert(abi_align != .none);
     // We check for anything over 64 here, because the C backend will lower e.g. u64 to a 128-bit
     // integer, which has 16-byte alignment.
-    if (overalign_big_int and
-        ((field_ty.isAbiInt(zcu) and field_ty.intInfo(zcu).bits > 64) or
-            (field_ty.toIntern() == .f80_type and zcu.getTarget().cTypeBitSize(.longdouble) != 80)))
-    {
+    if (overalign_big_int and field_ty.isAbiInt(zcu) and field_ty.intInfo(zcu).bits > 64) {
         return abi_align.maxStrict(if (zcu.getTarget().cpu.arch == .s390x) .@"8" else .@"16");
     }
     return abi_align;
@@ -3105,7 +3118,6 @@ pub fn validateExtern(ty: Type, position: ExternPosition, zcu: *const Zcu) bool 
         .@"opaque",
         .spirv,
         .bool,
-        .float,
         .@"anyframe",
         => true,
 
@@ -3121,6 +3133,10 @@ pub fn validateExtern(ty: Type, position: ExternPosition, zcu: *const Zcu) bool 
             0, 8, 16, 32, 64, 128 => true,
             24, 48 => zcu.getTarget().cpu.arch == .ez80,
             else => false,
+        },
+        .float => switch (ty.floatBits(zcu.getTarget())) {
+            else => true,
+            80 => zcu.getTarget().cTypeBitSize(.longdouble) == 80,
         },
         .@"fn" => {
             if (position != .other) return false;
