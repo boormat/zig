@@ -211,7 +211,7 @@ fn dump(d: *const DumpContext) !void {
     }
     macho: {
         if (mem.readInt(u32, r.buffered()[0..4], .little) != std.macho.MH_MAGIC_64) break :macho;
-        return macho.dump(r, d.w);
+        return macho.dump(d);
     }
     wasm: {
         comptime assert(std.wasm.magic.len == 4);
@@ -293,9 +293,66 @@ const elf = struct {
 };
 
 const macho = struct {
-    fn dump(r: *Io.Reader, w: *Io.Writer) !void {
-        _ = r;
-        try w.writeAll("TODO dump macho file\n");
+    fn dump(d: *const DumpContext) !void {
+        const fr = d.fr;
+        const w = d.w;
+        const r = &fr.interface;
+
+        const header = r.takeStruct(std.macho.mach_header_64, .little) catch |err|
+            return d.failParse("unable to read Mach-O header: {t}", .{err});
+
+        if (d.element(.@"file-type")) {
+            try w.print("{s}: Mach-O 64-bit\n", .{std.fs.path.basename(d.opts.input_path)});
+            if (d.element(.newlines)) try w.writeByte('\n');
+        }
+
+        if (d.opts.file_headers) {
+            if (d.element(.@"header-name")) try w.writeAll("Mach-O Header:\n");
+            try dumpHeader(d, std.macho.mach_header_64, &header, struct {});
+            if (d.element(.newlines)) try w.writeByte('\n');
+        }
+
+        if (d.opts.section_headers) {
+            if (d.element(.@"table-header"))
+                try w.print(
+                    \\Sections in '{s}':
+                    \\Idx Name                 Address    Size     Offset   Align Flags
+                    \\
+                , .{std.fs.path.basename(d.opts.input_path)});
+
+            var section_i: usize = 0;
+            var cmd_off: u64 = @sizeOf(std.macho.mach_header_64);
+            for (0..header.ncmds) |_| {
+                try fr.seekTo(cmd_off);
+                const lc = r.takeStruct(std.macho.load_command, .little) catch |err|
+                    return d.failParse("unable to read load command: {t}", .{err});
+                if (lc.cmd == .SEGMENT_64) {
+                    try fr.seekTo(cmd_off);
+                    const seg = try r.takeStruct(std.macho.segment_command_64, .little);
+                    for (0..seg.nsects) |_| {
+                        const sect = try r.takeStruct(std.macho.section_64, .little);
+                        section_i += 1;
+
+                        var name_buf: [16 + 1 + 16]u8 = undefined;
+                        const name = try std.fmt.bufPrint(&name_buf, "{s},{s}", .{ sect.segName(), sect.sectName() });
+                        if (!filterMatches(d.opts.section_filters, name)) continue;
+
+                        try w.print("{d: >3} {s: <20} {f} {f} {f} {f} {x:0>8}\n", .{
+                            section_i,
+                            name,
+                            fmtIntField(d, sect.addr, .{ .kind = .va, .width = .{ .explicit = 10 } }),
+                            fmtIntField(d, sect.size, .{ .kind = .size, .width = .{ .explicit = 8 } }),
+                            fmtIntField(d, sect.offset, .{ .kind = .va, .width = .{ .explicit = 8 } }),
+                            fmtIntField(d, sect.@"align", .{ .width = .{ .explicit = 5 } }),
+                            sect.flags,
+                        });
+                    }
+                }
+                cmd_off += lc.cmdsize;
+            }
+
+            if (d.element(.newlines)) try w.writeByte('\n');
+        }
     }
 };
 
@@ -1613,58 +1670,6 @@ const coff = struct {
         };
     }
 
-    const FormatIntField = struct {
-        val: ?u64,
-        width: ?usize,
-        zero_fill: bool,
-    };
-
-    fn fmtIntField(
-        d: *const DumpContext,
-        val: anytype,
-        params: struct {
-            kind: ?FieldKind = null,
-            width: union(enum) {
-                fit_max,
-                auto,
-                explicit: usize,
-            } = .fit_max,
-            zero_fill: bool = false,
-        },
-    ) std.fmt.Alt(FormatIntField, intFieldString) {
-        return .{
-            .data = .{
-                .val = if (d.redacted(params.kind)) null else val,
-                .width = switch (params.width) {
-                    .fit_max => @typeInfo(@TypeOf(val)).int.bits / 4,
-                    .auto => null,
-                    .explicit => |w| w,
-                },
-                .zero_fill = params.zero_fill,
-            },
-        };
-    }
-
-    fn intFieldString(field: FormatIntField, w: *std.Io.Writer) std.Io.Writer.Error!void {
-        if (field.val) |val| {
-            try w.printInt(val, 16, .lower, .{
-                .width = field.width,
-                .alignment = .right,
-                .fill = if (field.zero_fill) '0' else ' ',
-            });
-        } else try w.splatByteAll('x', field.width orelse 1);
-    }
-
-    fn dumpFlags(w: *Io.Writer, comptime fmt: []const u8, comptime T: type, flags: *const T, cols: u32) !void {
-        const s = @typeInfo(T).@"struct";
-        inline for (s.field_names, s.field_types) |field_name, field_type| {
-            if (field_type == bool and @field(flags, field_name)) {
-                try w.splatByteAll(' ', cols);
-                try w.print(fmt, .{field_name});
-            }
-        }
-    }
-
     fn dumpArchiveHeader(d: *const DumpContext, header: *const ArchiveHeader, pos: u32) !void {
         if (d.element(.@"header-name"))
             try d.w.print("Archive member at offset 0x{x}: '{s}'\n", .{ pos, header.name });
@@ -1674,56 +1679,6 @@ const coff = struct {
                 try id.w.print("{o: >16} file_mode\n", .{h.file_mode});
             }
         });
-    }
-
-    fn fieldKind(name: []const u8) ?FieldKind {
-        if (std.mem.endsWith(u8, name, "_rva"))
-            return .rva;
-        if (std.mem.endsWith(u8, name, "_va") or
-            std.mem.endsWith(u8, name, "_address") or
-            std.mem.startsWith(u8, name, "pointer_"))
-            return .va;
-        if (std.mem.startsWith(u8, name, "number_") or
-            std.mem.startsWith(u8, name, "size"))
-            return .size;
-        if (std.mem.startsWith(u8, name, "hint"))
-            return .ord;
-        return null;
-    }
-
-    fn dumpHeader(
-        d: *const DumpContext,
-        comptime T: type,
-        header: *const T,
-        Custom: type,
-    ) !void {
-        const s = @typeInfo(T).@"struct";
-        inline for (s.field_names, s.field_types) |field_name, field_type| {
-            const val = &@field(header, field_name);
-            if (@hasDecl(Custom, field_name)) {
-                try @field(Custom, field_name)(d, header);
-            } else {
-                switch (@typeInfo(field_type)) {
-                    .int => try d.w.print("{f} {s}\n", .{ fmtIntField(d, val.*, .{
-                        .kind = comptime fieldKind(field_name),
-                        .width = .{ .explicit = 16 },
-                    }), field_name }),
-                    .@"enum" => try d.w.print("{x: >16} {s} ({t})\n", .{ val.*, field_name, val.* }),
-                    .@"struct" => |s_field| {
-                        switch (s_field.layout) {
-                            .auto,
-                            .@"extern",
-                            => try dumpHeader(d, field_type, val, Custom),
-                            .@"packed" => {
-                                try d.w.print("{x: >16} {s}\n", .{ @as(s_field.backing_integer.?, @bitCast(val.*)), field_name });
-                                try dumpFlags(d.w, "| {s}\n", field_type, val, 15);
-                            },
-                        }
-                    },
-                    else => unreachable,
-                }
-            }
-        }
     }
 
     fn dumpVersionField(w: *Io.Writer, name: []const u8, major: anytype, minor: anytype) !void {
@@ -1738,6 +1693,111 @@ const coff = struct {
         });
     }
 };
+
+// Generic dump formatting helpers, shared by the per-format dumpers above.
+
+const FormatIntField = struct {
+    val: ?u64,
+    width: ?usize,
+    zero_fill: bool,
+};
+
+fn fmtIntField(
+    d: *const DumpContext,
+    val: anytype,
+    params: struct {
+        kind: ?FieldKind = null,
+        width: union(enum) {
+            fit_max,
+            auto,
+            explicit: usize,
+        } = .fit_max,
+        zero_fill: bool = false,
+    },
+) std.fmt.Alt(FormatIntField, intFieldString) {
+    const Unsigned = @Int(.unsigned, @typeInfo(@TypeOf(val)).int.bits);
+    return .{
+        .data = .{
+            .val = if (d.redacted(params.kind)) null else @as(Unsigned, @bitCast(val)),
+            .width = switch (params.width) {
+                .fit_max => @typeInfo(@TypeOf(val)).int.bits / 4,
+                .auto => null,
+                .explicit => |w| w,
+            },
+            .zero_fill = params.zero_fill,
+        },
+    };
+}
+
+fn intFieldString(field: FormatIntField, w: *std.Io.Writer) std.Io.Writer.Error!void {
+    if (field.val) |val| {
+        try w.printInt(val, 16, .lower, .{
+            .width = field.width,
+            .alignment = .right,
+            .fill = if (field.zero_fill) '0' else ' ',
+        });
+    } else try w.splatByteAll('x', field.width orelse 1);
+}
+
+fn dumpFlags(w: *Io.Writer, comptime fmt: []const u8, comptime T: type, flags: *const T, cols: u32) !void {
+    const s = @typeInfo(T).@"struct";
+    inline for (s.field_names, s.field_types) |field_name, field_type| {
+        if (field_type == bool and @field(flags, field_name)) {
+            try w.splatByteAll(' ', cols);
+            try w.print(fmt, .{field_name});
+        }
+    }
+}
+
+fn fieldKind(name: []const u8) ?FieldKind {
+    if (std.mem.endsWith(u8, name, "_rva"))
+        return .rva;
+    if (std.mem.endsWith(u8, name, "_va") or
+        std.mem.endsWith(u8, name, "_address") or
+        std.mem.startsWith(u8, name, "pointer_"))
+        return .va;
+    if (std.mem.startsWith(u8, name, "number_") or
+        std.mem.startsWith(u8, name, "size"))
+        return .size;
+    if (std.mem.startsWith(u8, name, "hint"))
+        return .ord;
+    return null;
+}
+
+fn dumpHeader(
+    d: *const DumpContext,
+    comptime T: type,
+    header: *const T,
+    Custom: type,
+) !void {
+    const s = @typeInfo(T).@"struct";
+    inline for (s.field_names, s.field_types) |field_name, field_type| {
+        const val = &@field(header, field_name);
+        if (@hasDecl(Custom, field_name)) {
+            try @field(Custom, field_name)(d, header);
+        } else {
+            switch (@typeInfo(field_type)) {
+                .int => try d.w.print("{f} {s}\n", .{ fmtIntField(d, val.*, .{
+                    .kind = comptime fieldKind(field_name),
+                    .width = .{ .explicit = 16 },
+                }), field_name }),
+                .@"enum" => try d.w.print("{x: >16} {s} ({t})\n", .{ val.*, field_name, val.* }),
+                .@"struct" => |s_field| {
+                    switch (s_field.layout) {
+                        .auto,
+                        .@"extern",
+                        => try dumpHeader(d, field_type, val, Custom),
+                        .@"packed" => {
+                            try d.w.print("{x: >16} {s}\n", .{ @as(s_field.backing_integer.?, @bitCast(val.*)), field_name });
+                            try dumpFlags(d.w, "| {s}\n", field_type, val, 15);
+                        },
+                    }
+                },
+                else => unreachable,
+            }
+        }
+    }
+}
 
 fn filterMatches(filters: []const []const u8, val: []const u8) bool {
     return for (filters) |filter| {
