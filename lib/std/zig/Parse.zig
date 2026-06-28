@@ -910,7 +910,7 @@ fn expectContainerField(p: *Parse) !Node.Index {
 ///     <- Statement
 ///      / KEYWORD_defer BlockExprStatement
 ///      / KEYWORD_errdefer BlockExprStatement
-///      / !ExprStatement (KEYWORD_comptime !BlockExpr)? VarAssignStatement
+///      / !ExprStatement (KEYWORD_comptime !BlockExpr)? VarAssignExpr SEMICOLON
 ///
 /// Statement
 ///     <- ExprStatement
@@ -934,7 +934,9 @@ fn expectStatement(p: *Parse, is_block_level: bool) Error!Node.Index {
         }
 
         if (is_block_level) {
-            return p.expectVarDeclExprStatement(comptime_token);
+            const expr = try p.expectVarDeclExpr(comptime_token);
+            try p.expectSemicolon(.expected_semi_after_stmt, true);
+            return expr;
         } else {
             const assign = try p.expectAssignExpr();
             try p.expectSemicolon(.expected_semi_after_stmt, true);
@@ -994,21 +996,20 @@ fn expectStatement(p: *Parse, is_block_level: bool) Error!Node.Index {
 
     if (try p.parseLabeledStatement()) |labeled_statement| return labeled_statement;
 
-    if (is_block_level) {
-        return p.expectVarDeclExprStatement(null);
-    } else {
-        const assign = try p.expectAssignExpr();
-        try p.expectSemicolon(.expected_semi_after_stmt, true);
-        return assign;
-    }
+    const expr = if (is_block_level)
+        try p.expectVarDeclExpr(null)
+    else
+        try p.expectAssignExpr();
+    try p.expectSemicolon(.expected_semi_after_stmt, true);
+    return expr;
 }
 
-/// VarDeclExprStatement
+/// VarDeclExpr
 ///    <- Expr
-///     / VarAssignStatement
+///     / VarAssignExpr
 ///
-/// VarAssignStatement <- (VarDeclProto / Expr) (COMMA (VarDeclProto / Expr))* EQUAL Expr SEMICOLON
-fn expectVarDeclExprStatement(p: *Parse, comptime_token: ?TokenIndex) !Node.Index {
+/// VarAssignExpr <- (VarDeclProto / Expr) (COMMA (VarDeclProto / Expr))* EQUAL Expr
+fn expectVarDeclExpr(p: *Parse, comptime_token: ?TokenIndex) !Node.Index {
     const scratch_top = p.scratch.items.len;
     defer p.scratch.shrinkRetainingCapacity(scratch_top);
 
@@ -1057,7 +1058,6 @@ fn expectVarDeclExprStatement(p: *Parse, comptime_token: ?TokenIndex) !Node.Inde
         }
 
         const expr = try p.finishAssignExpr(lhs);
-        try p.expectSemicolon(.expected_semi_after_stmt, true);
         if (comptime_token) |t| {
             return p.addNode(.{
                 .tag = .@"comptime",
@@ -1070,7 +1070,6 @@ fn expectVarDeclExprStatement(p: *Parse, comptime_token: ?TokenIndex) !Node.Inde
     };
 
     const rhs = try p.expectExpr();
-    try p.expectSemicolon(.expected_semi_after_stmt, true);
 
     if (lhs_count == 1) {
         const lhs = p.scratch.items[scratch_top];

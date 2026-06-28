@@ -480,7 +480,7 @@ fn pegContainerField(a: *AstSmith) SourceError!void {
 ///     <- Statement
 ///      / KEYWORD_defer BlockExprStatement
 ///      / KEYWORD_errdefer BlockExprStatement
-///      / !ExprStatement (KEYWORD_comptime !BlockExpr)? VarAssignStatement
+///      / !ExprStatement (KEYWORD_comptime !BlockExpr)? VarAssignExpr SEMICOLON
 fn pegBlockStatement(a: *AstSmith) SourceError!void {
     const Kind = enum {
         statement,
@@ -506,7 +506,8 @@ fn pegBlockStatement(a: *AstSmith) SourceError!void {
                 try a.pegToken(.keyword_comptime);
                 a.not_block_expr = true;
             }
-            try a.pegVarAssignStatement();
+            try a.pegVarAssignExpr();
+            try a.pegToken(.semicolon);
         },
     }
 }
@@ -678,8 +679,8 @@ fn pegBlockExpr(a: *AstSmith) SourceError!void {
     try a.pegBlock();
 }
 
-/// VarAssignStatement <- (Expr / VarDeclProto) (COMMA (Expr / VarDeclProto))* EQUAL Expr SEMICOLON
-fn pegVarAssignStatement(a: *AstSmith) SourceError!void {
+/// VarAssignExpr <- (Expr / VarDeclProto) (COMMA (Expr / VarDeclProto))* EQUAL Expr
+fn pegVarAssignExpr(a: *AstSmith) SourceError!void {
     while (true) {
         if (a.smith.value(bool)) {
             try a.pegVarDeclProto();
@@ -696,7 +697,6 @@ fn pegVarAssignStatement(a: *AstSmith) SourceError!void {
 
     try a.pegToken(.equal);
     try a.pegExpr();
-    try a.pegToken(.semicolon);
 }
 
 /// AssignExpr <- Expr (AssignOp Expr / (COMMA Expr)+ EQUAL Expr)?
