@@ -2,7 +2,7 @@ pub fn addCases(ctx: *LinkContext) void {
     if (ctx.target.result.isMinGW())
         @import("link/mingw.zig").addCases(ctx);
 
-    if (ctx.includeTest("static-lib")) |case| {
+    if (ctx.target.result.ofmt == .coff) if (ctx.includeTest("static-lib")) |case| {
         const obj1 = case.addObject(.{
             .name = "obj1",
             .name_prefix = false,
@@ -70,9 +70,9 @@ pub fn addCases(ctx: *LinkContext) void {
 
         const run = case.addRunArtifact(exe);
         run.addCheck(.{ .expect_term = .{ .exited = 0 } });
-    }
+    };
 
-    if (ctx.includeTest("tls")) |case| {
+    if (ctx.target.result.ofmt == .coff) if (ctx.includeTest("tls")) |case| {
         const obj = case.addObject(.{
             .name = "obj",
             .zig_source_bytes =
@@ -121,9 +121,9 @@ pub fn addCases(ctx: *LinkContext) void {
 
         const run = case.addRunArtifact(exe);
         run.addCheck(.{ .expect_term = .{ .exited = 0 } });
-    }
+    };
 
-    if (ctx.includeTest("dynamic-lib-code")) |case| {
+    if (ctx.target.result.ofmt == .coff) if (ctx.includeTest("dynamic-lib-code")) |case| {
         const lib = case.addLibrary(.dynamic, .{
             .name = "lib",
             .name_target = false,
@@ -168,9 +168,9 @@ pub fn addCases(ctx: *LinkContext) void {
 
         const run = case.addRunArtifact(exe);
         run.addCheck(.{ .expect_term = .{ .exited = 0 } });
-    }
+    };
 
-    if (ctx.includeTest("dynamic-lib-data")) |case| {
+    if (ctx.target.result.ofmt == .coff) if (ctx.includeTest("dynamic-lib-data")) |case| {
         const lib = case.addLibrary(.dynamic, .{
             .name = "lib",
             .name_target = false,
@@ -215,9 +215,9 @@ pub fn addCases(ctx: *LinkContext) void {
 
         const run = case.addRunArtifact(exe);
         run.addCheck(.{ .expect_term = .{ .exited = 0 } });
-    }
+    };
 
-    if (ctx.includeTest("abs-symbol")) |case| {
+    if (ctx.target.result.ofmt == .coff) if (ctx.includeTest("abs-symbol")) |case| {
         const abs = case.addObject(.{
             .name = "abs",
             .use_llvm = true, // TODO: .globl not supported on self-hosted
@@ -276,9 +276,9 @@ pub fn addCases(ctx: *LinkContext) void {
                 .contains = "error: absolute symbol 'foo' targeted by invalid relocation type: /?/",
             });
         }
-    }
+    };
 
-    if (ctx.includeTest("explicit-extern-lib-name")) |case| {
+    if (ctx.target.result.ofmt == .coff) if (ctx.includeTest("explicit-extern-lib-name")) |case| {
         // TODO: Lld.zig does not look at explicit inputs to resolve explicit extern lib names
         if (ctx.use_llvm) return;
 
@@ -334,7 +334,26 @@ pub fn addCases(ctx: *LinkContext) void {
 
         const run = case.addRunArtifact(exe);
         run.addCheck(.{ .expect_term = .{ .exited = 84 } });
-    }
+    };
+
+    if (ctx.target.result.ofmt == .macho) if (ctx.includeTest("macho-headerpad")) |case| {
+        // The linker must reserve default header padding, otherwise a later codesign
+        // would not fit and corrupt the first section. The snapshot pins the file
+        // offset of the first section, which moves if the padding regresses.
+        const exe = case.addExecutable(.{
+            .name = "main",
+            .name_prefix = false,
+            .name_target = false,
+            .zig_source_bytes =
+            \\pub fn main() void {}
+            ,
+        });
+
+        case.verifyObjdump(exe.getEmittedBin(), &.{
+            "--file-headers",
+            "--section-headers",
+        }, .{ .arch = true });
+    };
 }
 
 const LinkContext = @import("tests.zig").LinkContext;

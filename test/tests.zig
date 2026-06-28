@@ -2148,6 +2148,23 @@ const link_targets = blk: {
             .use_llvm = true,
             .use_lld = true,
         },
+
+        // macOS Targets
+
+        .{
+            .target = .{
+                .cpu_arch = .x86_64,
+                .os_tag = .macos,
+            },
+        },
+        // The self-hosted aarch64 backend cannot yet build macOS executables, so use LLVM.
+        .{
+            .target = .{
+                .cpu_arch = .aarch64,
+                .os_tag = .macos,
+            },
+            .use_llvm = true,
+        },
     };
 };
 

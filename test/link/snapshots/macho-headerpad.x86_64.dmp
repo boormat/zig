@@ -1,0 +1,32 @@
+main: Mach-O 64-bit
+
+Mach-O Header:
+        feedfacf magic
+         1000007 cputype
+               3 cpusubtype
+               2 filetype
+              14 ncmds
+             948 sizeofcmds
+          b18085 flags
+               0 reserved
+
+Sections in 'main':
+Idx Name                 Address    Size     Offset   Align Flags
+  1 __TEXT,__text         100001970    27fb0     1970     4 80000400
+  2 __TEXT,__stubs        100029920      246    29920     1 80000408
+  3 __TEXT,__stub_helper  100029b68      3da    29b68     2 80000400
+  4 __TEXT,__const        100029f50     7940    29f50     4 00000000
+  5 __TEXT,__unwind_info  100031890      2c0    31890     2 00000000
+  6 __TEXT,__eh_frame     100031b50       38    31b50     3 6800000b
+  7 __DATA_CONST,__got    100032000        8    32000     3 00000006
+  8 __DATA,__la_symbol_ptr  100033000      308    33000     3 00000007
+  9 __DATA,__data         100033308       10    33308     3 00000000
+ 10 __DATA,__thread_vars  100033318       48    33318     3 00000013
+ 11 __DATA,__thread_data  100033360    40000    33360     0 00000011
+ 12 __DATA,__thread_bss   100073360       10        0     3 00000012
+ 13 __DATA,__bss          100073380     1000        0     6 00000001
+ 14 __BSS_ZIG,__bss_zig   114000000       18        0     4 00000001
+ 15 __CONST_ZIG,__const_zig  10c000000    121b6   296000     4 00000000
+ 16 __DATA_ZIG,__data_zig  110000000     63a0   2af000     4 00000000
+ 17 __TEXT_ZIG,__text_zig  104000000   1adae6   2b8000     4 80000400
+
