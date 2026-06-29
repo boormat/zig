@@ -1251,7 +1251,7 @@ const SymbolReloc = struct {
                 const target_rel: i64 = @bitCast(target_value -% dest_vaddr);
                 // We use i64 instead of i36 here because the allowed range is
                 // [PC - 128 GiB - 0x20000, PC + 128GiB - 0x20000 - 4].
-                // The intCast in writeJ20 will do the final check.
+                // The `@intCast` in writeJ20 will do the final check.
                 const slot_target: i64 = @intCast(@shrExact(target_rel, 2));
                 link.loongarch.writeJ20(dest_slice[0..4], @bitCast(@as(i20, @intCast((slot_target +% 0x8000) >> 16))));
                 link.loongarch.writeK16(dest_slice[4..8], @bitCast(@as(i16, @truncate(slot_target))));
