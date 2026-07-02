@@ -9585,9 +9585,9 @@ fn zirFromBackingInt(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileEr
 
     if (block.wantSafety()) {
         try sema.preparePanicId(src, .invalid_enum_value);
-        return block.addTyOp(.bit_cast_safe, dest_ty, operand);
+        return block.addTyOp(.bit_cast_safe, dest_ty, backing_int_ref);
     }
-    return block.addTyOp(.bit_cast, dest_ty, operand);
+    return block.addTyOp(.bit_cast, dest_ty, backing_int_ref);
 }
 
 fn zirFloatCast(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!Air.Inst.Ref {

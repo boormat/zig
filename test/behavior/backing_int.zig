@@ -46,7 +46,7 @@ const E5 = enum(u0) {
 };
 
 test "@backingInt with enums" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(v1: E1, v2: E2, v3: E3, v4: E4, v5: E5) !void {
             const b1 = @backingInt(v1);
             comptime assert(@TypeOf(b1) == @typeInfo(E1).@"enum".tag_type);
@@ -69,12 +69,12 @@ test "@backingInt with enums" {
             try expect(b5 == E5.expected.int);
         }
     };
-    try S.doTheTest(E1.expected.val, E2.expected.val, E3.expected.val, E4.expected.val, E5.expected.val);
-    try comptime S.doTheTest(E1.expected.val, E2.expected.val, E3.expected.val, E4.expected.val, E5.expected.val);
+    try static.doTheTest(E1.expected.val, E2.expected.val, E3.expected.val, E4.expected.val, E5.expected.val);
+    try comptime static.doTheTest(E1.expected.val, E2.expected.val, E3.expected.val, E4.expected.val, E5.expected.val);
 }
 
 test "@fromBackingInt with enums" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(
             b1: @typeInfo(E1).@"enum".tag_type,
             b2: @typeInfo(E2).@"enum".tag_type,
@@ -98,8 +98,8 @@ test "@fromBackingInt with enums" {
             try expect(v5 == E5.expected.val);
         }
     };
-    try S.doTheTest(E1.expected.int, E2.expected.int, E3.expected.int, E4.expected.int, E5.expected.int);
-    try comptime S.doTheTest(E1.expected.int, E2.expected.int, E3.expected.int, E4.expected.int, E5.expected.int);
+    try static.doTheTest(E1.expected.int, E2.expected.int, E3.expected.int, E4.expected.int, E5.expected.int);
+    try comptime static.doTheTest(E1.expected.int, E2.expected.int, E3.expected.int, E4.expected.int, E5.expected.int);
 }
 
 const T1 = union(E1) {
@@ -137,7 +137,7 @@ const T5 = union(E5) {
 };
 
 test "@backingInt with tagged unions" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(v1: T1, v2: T2, v4: T4, v5: T5) !void {
             const b1 = @backingInt(v1);
             comptime assert(@TypeOf(b1) == @typeInfo(@typeInfo(T1).@"union".tag_type.?).@"enum".tag_type);
@@ -156,8 +156,8 @@ test "@backingInt with tagged unions" {
             try expect(b5 == E5.expected.int);
         }
     };
-    try S.doTheTest(T1.expected.val, T2.expected.val, T4.expected.val, T5.expected.val);
-    try comptime S.doTheTest(T1.expected.val, T2.expected.val, T4.expected.val, T5.expected.val);
+    try static.doTheTest(T1.expected.val, T2.expected.val, T4.expected.val, T5.expected.val);
+    try comptime static.doTheTest(T1.expected.val, T2.expected.val, T4.expected.val, T5.expected.val);
 }
 
 const S1 = packed struct(u8) {
@@ -206,7 +206,7 @@ const S5 = packed struct(u0) {
 };
 
 test "@backingInt with packed structs" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(v1: S1, v2: S2, v3: S3, v4: S4, v5: S5) !void {
             const b1 = @backingInt(v1);
             comptime assert(@TypeOf(b1) == @typeInfo(S1).@"struct".backing_integer.?);
@@ -229,12 +229,12 @@ test "@backingInt with packed structs" {
             try expect(b5 == S5.expected.int);
         }
     };
-    try S.doTheTest(S1.expected.val, S2.expected.val, S3.expected.val, S4.expected.val, S5.expected.val);
-    try comptime S.doTheTest(S1.expected.val, S2.expected.val, S3.expected.val, S4.expected.val, S5.expected.val);
+    try static.doTheTest(S1.expected.val, S2.expected.val, S3.expected.val, S4.expected.val, S5.expected.val);
+    try comptime static.doTheTest(S1.expected.val, S2.expected.val, S3.expected.val, S4.expected.val, S5.expected.val);
 }
 
 test "@fromBackingInt with packed structs" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(
             b1: @typeInfo(S1).@"struct".backing_integer.?,
             b2: @typeInfo(S2).@"struct".backing_integer.?,
@@ -261,8 +261,8 @@ test "@fromBackingInt with packed structs" {
             try expect(v5 == S5.expected.val);
         }
     };
-    try S.doTheTest(S1.expected.int, S2.expected.int, S3.expected.int, S4.expected.int, S5.expected.int);
-    try comptime S.doTheTest(S1.expected.int, S2.expected.int, S3.expected.int, S4.expected.int, S5.expected.int);
+    try static.doTheTest(S1.expected.int, S2.expected.int, S3.expected.int, S4.expected.int, S5.expected.int);
+    try comptime static.doTheTest(S1.expected.int, S2.expected.int, S3.expected.int, S4.expected.int, S5.expected.int);
 }
 
 const U1 = packed union(u8) {
@@ -311,7 +311,7 @@ const U5 = packed union(u0) {
 };
 
 test "@backingInt with packed unions" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(v1: U1, v2: U2, v3: U3, v4: U4, v5: U5) !void {
             const b1 = @backingInt(v1);
             comptime assert(@TypeOf(b1) == @typeInfo(U1).@"union".backing_integer.?);
@@ -334,12 +334,12 @@ test "@backingInt with packed unions" {
             try expect(b5 == U5.expected.int);
         }
     };
-    try S.doTheTest(U1.expected.val, U2.expected.val, U3.expected.val, U4.expected.val, U5.expected.val);
-    try comptime S.doTheTest(U1.expected.val, U2.expected.val, U3.expected.val, U4.expected.val, U5.expected.val);
+    try static.doTheTest(U1.expected.val, U2.expected.val, U3.expected.val, U4.expected.val, U5.expected.val);
+    try comptime static.doTheTest(U1.expected.val, U2.expected.val, U3.expected.val, U4.expected.val, U5.expected.val);
 }
 
 test "@fromBackingInt with packed unions" {
-    const S = struct {
+    const static = struct {
         fn doTheTest(
             b1: @typeInfo(U1).@"union".backing_integer.?,
             b2: @typeInfo(U2).@"union".backing_integer.?,
@@ -366,6 +366,19 @@ test "@fromBackingInt with packed unions" {
             try expect(v5 == U5.expected.val);
         }
     };
-    try S.doTheTest(U1.expected.int, U2.expected.int, U3.expected.int, U4.expected.int, U5.expected.int);
-    try comptime S.doTheTest(U1.expected.int, U2.expected.int, U3.expected.int, U4.expected.int, U5.expected.int);
+    try static.doTheTest(U1.expected.int, U2.expected.int, U3.expected.int, U4.expected.int, U5.expected.int);
+    try comptime static.doTheTest(U1.expected.int, U2.expected.int, U3.expected.int, U4.expected.int, U5.expected.int);
+}
+
+test "@fromBackingInt provides result type to its argument" {
+    const E = enum(u32) { a, b, c };
+    const static = struct {
+        fn doTheTest(x: u8) !void {
+            const e: E = @fromBackingInt(x);
+            try expect(e == .b);
+            try expect(@backingInt(e) == x);
+        }
+    };
+    try static.doTheTest(1);
+    try comptime static.doTheTest(1);
 }
