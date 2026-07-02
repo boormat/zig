@@ -51,7 +51,6 @@ const InnerError = codegen.Error || error{OutOfRegisters};
 
 pub fn legalizeFeatures(_: *const std.Target) *const Air.Legalize.Features {
     return comptime &.initMany(&.{
-        .expand_int_cast_safe,
         .expand_bit_cast_safe,
         .expand_int_cast_safe,
         .expand_int_from_float_safe,

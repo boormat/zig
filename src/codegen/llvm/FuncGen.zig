@@ -4477,9 +4477,7 @@ fn airBitCast(fg: *FuncGen, inst: Air.Inst.Index, safety: bool) Allocator.Error!
     // We have the following `Air.Legalize` features enabled:
     //
     // * `.scalarize_bit_cast_array`
-    // * `.scalarize_bit_cast_array_safe`
     // * `.scalarize_bit_cast_vector_non_elementwise`
-    // * `.scalarize_bit_cast_vector_non_elementwise_safe`
     //
     // That means the `bit_cast` instructions we might see are limited to the following:
     //

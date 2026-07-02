@@ -277,8 +277,7 @@ pub const Inst = struct {
         /// Boolean or binary NOT.
         /// Uses the `ty_op` field.
         not,
-        /// Reinterpret the bits of a value as a different type.  This is like `@bitCast` but
-        /// also supports pointers.
+        /// Implements `@bitCast`.
         ///
         /// Uses the `ty_op` field.
         bit_cast,

@@ -37,11 +37,9 @@ pub fn legalizeFeatures(_: *const std.Target) ?*const Air.Legalize.Features {
         .expand_int_from_float_optimized_safe,
 
         .scalarize_bit_cast_array,
-        .scalarize_bit_cast_array_safe,
         // Needed because LLVM's `bitcast` on vectors is endian-specific unless the source and dest
         // types are vectors with equal length (hence also with equal bits-per-element).
         .scalarize_bit_cast_vector_non_elementwise,
-        .scalarize_bit_cast_vector_non_elementwise_safe,
     });
 }
 

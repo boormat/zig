@@ -123,7 +123,6 @@ pub const Feature = enum {
 
     /// Scalarize `bit_cast` where the operand or result type is an array.
     scalarize_bit_cast_array,
-    scalarize_bit_cast_array_safe,
     /// Scalarize `bit_cast` where either:
     ///
     /// * operand type is `@Vector(n, A), but result type is not `@Vector(n, B)`; or
@@ -136,7 +135,6 @@ pub const Feature = enum {
     /// * `.legalize_vec_elem_val`
     /// * `.legalize_vec_store_elem`
     scalarize_bit_cast_vector_non_elementwise,
-    scalarize_bit_cast_vector_non_elementwise_safe,
     /// Scalarize `bit_cast` where the operand or result type is an array or vector whose element
     /// type `E` has `@bitSizeOf(E) != 8 * @sizeOf(E)`. These are the cases where the backend may
     /// need to sign- or zero-extend multiple elements to populate "padding" bits.
@@ -148,7 +146,6 @@ pub const Feature = enum {
     /// * `.legalize_vec_elem_val`
     /// * `.legalize_vec_store_elem`
     scalarize_bit_cast_padded_elems,
-    scalarize_bit_cast_padded_elems_safe,
 
     /// Legalize (shift lhs, (splat rhs)) -> (shift lhs, rhs)
     unsplat_shift_rhs,
@@ -156,10 +153,10 @@ pub const Feature = enum {
     reduce_one_elem_to_bit_cast,
     /// Legalize splat to a one element vector to a bitcast.
     splat_one_elem_to_bit_cast,
-    splat_one_elem_to_bit_cast_safe,
 
     /// Replace `bit_cast_safe` with an explicit safety check which `call`s the panic function on failure.
-    /// Not compatible with `scalarize_bit_cast_array_safe` or `scalarize_bit_cast_padded_elems_safe`.
+    /// `scalarize_*` variants for `bit_cast_safe` do not exist since the safety check is only desired if the result
+    /// type is a scalar enum type, so the scalarizatins for regular `bit_cast` are exactly equivalent.
     expand_bit_cast_safe,
     /// Replace `int_cast_safe` with an explicit safety check which `call`s the panic function on failure.
     /// Not compatible with `scalarize_int_cast_safe`.
@@ -595,14 +592,11 @@ fn legalizeBody(l: *Legalize, body_start: usize, body_len: usize) Error!void {
                 }
             },
             .bit_cast_safe => if (l.features.has(.expand_bit_cast_safe)) {
-                assert(!l.features.has(.scalarize_bit_cast_array_safe)); // it doesn't make sense to do both
-                assert(!l.features.has(.scalarize_bit_cast_vector_non_elementwise_safe)); // it doesn't make sense to do both
-                assert(!l.features.has(.scalarize_bit_cast_padded_elems_safe)); // it doesn't make sense to do both
                 continue :inst l.replaceInst(inst, .block, try l.safeBitcastBlockPayload(inst));
             } else if (l.features.hasAny(&.{
-                .scalarize_bit_cast_array_safe,
-                .scalarize_bit_cast_vector_non_elementwise_safe,
-                .scalarize_bit_cast_padded_elems_safe,
+                .scalarize_bit_cast_array,
+                .scalarize_bit_cast_vector_non_elementwise,
+                .scalarize_bit_cast_padded_elems,
             })) {
                 if (try l.scalarizeBitcastBlockPayload(inst)) |payload| {
                     continue :inst l.replaceInst(inst, .block, payload);
@@ -1515,10 +1509,7 @@ fn scalarizeBitcastBlockPayload(l: *Legalize, orig_inst: Air.Inst.Index) Error!?
         var operand_to_int: bool = true;
         var int_to_dest: bool = true;
 
-        if (l.features.hasAny(&.{
-            .scalarize_bit_cast_array,
-            .scalarize_bit_cast_array_safe,
-        })) {
+        if (l.features.has(.scalarize_bit_cast_array)) {
             if (operand_tag == .array) {
                 operand_to_dest = false;
                 operand_to_int = false;
@@ -1529,10 +1520,7 @@ fn scalarizeBitcastBlockPayload(l: *Legalize, orig_inst: Air.Inst.Index) Error!?
             }
         }
 
-        if (l.features.hasAny(&.{
-            .scalarize_bit_cast_vector_non_elementwise,
-            .scalarize_bit_cast_vector_non_elementwise_safe,
-        })) {
+        if (l.features.has(.scalarize_bit_cast_vector_non_elementwise)) {
             if (operand_tag == .vector) operand_to_int = false;
             if (dest_tag == .vector) int_to_dest = false;
 
@@ -1546,10 +1534,7 @@ fn scalarizeBitcastBlockPayload(l: *Legalize, orig_inst: Air.Inst.Index) Error!?
             }
         }
 
-        if (l.features.hasAny(&.{
-            .scalarize_bit_cast_padded_elems,
-            .scalarize_bit_cast_padded_elems_safe,
-        })) {
+        if (l.features.has(.scalarize_bit_cast_padded_elems)) {
             if (operand_tag == .array or operand_tag == .vector) {
                 const elem_ty = operand_ty.childType(zcu);
                 if (elem_ty.bitSize(zcu) != 8 * elem_ty.abiSize(zcu)) {

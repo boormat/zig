@@ -9183,13 +9183,13 @@ fn builtinCall(
         .trunc => return floatRoundOp(gz, scope, ri, node, params[0], .trunc),
         .round => return floatRoundOp(gz, scope, ri, node, params[0], .round),
 
-        .int_from_float   => return typeCast(gz, scope, ri, node, params[0], .int_from_float, builtin_name),
-        .float_from_int   => return typeCast(gz, scope, ri, node, params[0], .float_from_int, builtin_name),
-        .ptr_from_int     => return typeCast(gz, scope, ri, node, params[0], .ptr_from_int, builtin_name),
-        .enum_from_int    => return typeCast(gz, scope, ri, node, params[0], .enum_from_int, builtin_name),
-        .float_cast       => return typeCast(gz, scope, ri, node, params[0], .float_cast, builtin_name),
-        .int_cast         => return typeCast(gz, scope, ri, node, params[0], .int_cast, builtin_name),
-        .truncate         => return typeCast(gz, scope, ri, node, params[0], .truncate, builtin_name),
+        .int_from_float => return typeCast(gz, scope, ri, node, params[0], .int_from_float, builtin_name),
+        .float_from_int => return typeCast(gz, scope, ri, node, params[0], .float_from_int, builtin_name),
+        .ptr_from_int   => return typeCast(gz, scope, ri, node, params[0], .ptr_from_int, builtin_name),
+        .enum_from_int  => return typeCast(gz, scope, ri, node, params[0], .enum_from_int, builtin_name),
+        .float_cast     => return typeCast(gz, scope, ri, node, params[0], .float_cast, builtin_name),
+        .int_cast       => return typeCast(gz, scope, ri, node, params[0], .int_cast, builtin_name),
+        .truncate       => return typeCast(gz, scope, ri, node, params[0], .truncate, builtin_name),
         // zig fmt: on
 
         .from_backing_int => {

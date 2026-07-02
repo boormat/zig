@@ -284,7 +284,7 @@ pub const Inst = struct {
         /// on top, validates it for usage with `@fromBackingInt` and returns
         /// its backing integer type.
         ///
-        /// `!?enum(u32) { _ }` -> `u32`
+        /// `E!?enum(T) { _ }` -> `T`
         ///
         /// Uses the `un_node` field.
         from_backing_int_arg_ty,
