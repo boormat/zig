@@ -259,7 +259,7 @@ pub const Node = union(enum) {
         _,
 
         pub fn wrap(i: ?u32) GlobalMapIndex {
-            return @fromBackingInt(@intCast((i orelse return .none) + 1));
+            return @fromBackingInt((i orelse return .none) + 1);
         }
 
         pub fn unwrap(gmi: GlobalMapIndex) ?u32 {
@@ -402,7 +402,7 @@ pub const Node = union(enum) {
         var mut_known: std.enums.EnumFieldStruct(Known, MappedFile.Node.Index, null) = undefined;
         const info = @typeInfo(Known).@"enum";
         for (info.field_names, info.field_values) |field_name, field_value|
-            @field(mut_known, field_name) = @fromBackingInt(@intCast(field_value));
+            @field(mut_known, field_name) = @fromBackingInt(field_value);
         break :known mut_known;
     };
 
@@ -671,7 +671,7 @@ pub const SymbolTable = struct {
         _,
 
         pub fn wrap(i: u32) Index {
-            return @fromBackingInt(@intCast(i + 1));
+            return @fromBackingInt(i + 1);
         }
 
         pub fn unwrap(sti: Index) ?u32 {
@@ -810,7 +810,7 @@ pub const String = enum(u32) {
 
         pub fn unwrap(os: String.Optional) ?String {
             return switch (os) {
-                else => |s| @fromBackingInt(@intCast(@backingInt(s))),
+                else => |s| @fromBackingInt(@backingInt(s)),
                 .none => null,
             };
         }
@@ -826,7 +826,7 @@ pub const String = enum(u32) {
     }
 
     pub fn toOptional(s: String) String.Optional {
-        return @fromBackingInt(@intCast(@backingInt(s)));
+        return @fromBackingInt(@backingInt(s));
     }
 };
 
@@ -839,7 +839,7 @@ pub const Section = struct {
         _,
 
         pub fn wrap(i: ?u16) RelocationIndex {
-            return @fromBackingInt(@intCast((i orelse return .none) + 1));
+            return @fromBackingInt((i orelse return .none) + 1);
         }
 
         pub fn unwrap(sri: RelocationIndex) ?u16 {
@@ -1063,7 +1063,7 @@ pub const Symbol = struct {
         }
 
         pub fn next(si: Symbol.Index) Symbol.Index {
-            return @fromBackingInt(@intCast(@backingInt(si) + 1));
+            return @fromBackingInt(@backingInt(si) + 1);
         }
 
         pub fn knownString(si: Symbol.Index) String.Optional {
@@ -1189,7 +1189,7 @@ pub const Reloc = extern struct {
         _,
 
         pub fn wrap(i: ?u32) Reloc.Index {
-            return @fromBackingInt(@intCast((i orelse return .none) + 1));
+            return @fromBackingInt((i orelse return .none) + 1);
         }
 
         pub fn get(ri: Reloc.Index, coff: *Coff) *Reloc {
@@ -1574,13 +1574,13 @@ fn create(
         else => return error.UnsupportedCOFFArchitecture,
     };
     const section_align: std.mem.Alignment = switch (machine) {
-        .AMD64, .I386 => @fromBackingInt(@intCast(12)),
-        .SH3, .SH3DSP, .SH4, .SH5 => @fromBackingInt(@intCast(12)),
-        .MIPS16, .MIPSFPU, .MIPSFPU16, .WCEMIPSV2 => @fromBackingInt(@intCast(12)),
-        .POWERPC, .POWERPCFP => @fromBackingInt(@intCast(12)),
-        .ALPHA, .ALPHA64 => @fromBackingInt(@intCast(13)),
-        .IA64 => @fromBackingInt(@intCast(13)),
-        .ARM => @fromBackingInt(@intCast(12)),
+        .AMD64, .I386 => @fromBackingInt(12),
+        .SH3, .SH3DSP, .SH4, .SH5 => @fromBackingInt(12),
+        .MIPS16, .MIPSFPU, .MIPSFPU16, .WCEMIPSV2 => @fromBackingInt(12),
+        .POWERPC, .POWERPCFP => @fromBackingInt(12),
+        .ALPHA, .ALPHA64 => @fromBackingInt(13),
+        .IA64 => @fromBackingInt(13),
+        .ARM => @fromBackingInt(12),
         else => return error.UnsupportedCOFFArchitecture,
     };
 
@@ -2499,7 +2499,7 @@ fn targetLoad(coff: *const Coff, ptr: anytype) @typeInfo(@TypeOf(ptr)).pointer.c
     return switch (@typeInfo(Child)) {
         else => @compileError(@typeName(Child)),
         .int => std.mem.toNative(Child, ptr.*, coff.targetEndian()),
-        .@"enum" => |@"enum"| @fromBackingInt(@intCast(coff.targetLoad(@as(*@"enum".tag_type, @ptrCast(ptr))))),
+        .@"enum" => |@"enum"| @fromBackingInt(coff.targetLoad(@as(*@"enum".tag_type, @ptrCast(ptr)))),
         .@"struct" => |@"struct"| @bitCast(
             coff.targetLoad(@as(*@"struct".backing_integer.?, @ptrCast(ptr))),
         ),
@@ -2721,7 +2721,7 @@ fn getString(coff: *Coff, string: []const u8) String.Optional {
         string,
         std.hash_map.StringIndexAdapter{ .bytes = &coff.string_bytes },
     )) |key|
-        return @as(String, @fromBackingInt(@intCast(key))).toOptional()
+        return @as(String, @fromBackingInt(key)).toOptional()
     else
         return .none;
 }
@@ -2776,7 +2776,7 @@ fn getOrPutStringAssumeCapacity(coff: *Coff, string: []const u8) String {
         coff.string_bytes.appendSliceAssumeCapacity(string);
         coff.string_bytes.appendAssumeCapacity(0);
     }
-    return @fromBackingInt(@intCast(gop.key_ptr.*));
+    return @fromBackingInt(gop.key_ptr.*);
 }
 
 const GlobalOptions = struct {
@@ -2945,7 +2945,7 @@ pub fn getUavVAddr(
 
 pub fn getVAddr(coff: *Coff, reloc_info: link.File.RelocInfo, target_si: Symbol.Index) link.Error!u64 {
     try coff.addReloc(
-        @fromBackingInt(@intCast(@backingInt(reloc_info.parent.atom_index))),
+        @fromBackingInt(@backingInt(reloc_info.parent.atom_index)),
         reloc_info.offset,
         target_si,
         .{ .known = reloc_info.addend },
@@ -3065,7 +3065,7 @@ fn ensureMemberSymbol(coff: *Coff, mi: Member.Index, name: String) !void {
         const num_symbols_ptr = coff.firstLinkerMemberNumSymbolsPtr();
         const num_symbols = std.mem.toNative(u32, num_symbols_ptr.*, .big);
         num_symbols_ptr.* = std.mem.nativeTo(u32, num_symbols + 1, .big);
-        break :blk @fromBackingInt(@intCast(num_symbols));
+        break :blk @fromBackingInt(num_symbols);
     };
 
     gop.value_ptr.* = mfli;
@@ -3209,7 +3209,7 @@ fn flushSymbolTableEntry(coff: *Coff, index: u32, pt: Zcu.PerThread) !void {
         const entry = coff.symbolTableEntryPtr(sti.*).?;
         symbol_name.store(coff, &entry.name);
 
-        entry.section_number = @fromBackingInt(@intCast(@backingInt(sym.section_number)));
+        entry.section_number = @fromBackingInt(@backingInt(sym.section_number));
         entry.type = .{
             .complex_type = complex_type,
             .base_type = .NULL,
@@ -4013,7 +4013,7 @@ fn loadObject(
         _,
 
         pub fn wrap(i: ?u32) @This() {
-            return @fromBackingInt(@intCast((i orelse return .none) + 1));
+            return @fromBackingInt((i orelse return .none) + 1);
         }
 
         pub fn unwrap(i: @This()) ?u32 {
@@ -4213,7 +4213,7 @@ fn loadObject(
         }
 
         const psi: PendingSymbolIndex = .wrap(@intCast(pending_symbols.count()));
-        const section_number: Symbol.SectionNumber = @fromBackingInt(@intCast(@backingInt(symbol.section_number)));
+        const section_number: Symbol.SectionNumber = @fromBackingInt(@backingInt(symbol.section_number));
 
         const values: []const @FieldType(PendingSymbol, "value") = pending_symbols: switch (symbol.storage_class) {
             .STATIC, .LABEL => |storage_class| switch (section_number) {
@@ -5271,7 +5271,7 @@ fn loadArchive(coff: *Coff, path: std.Build.Cache.Path, fr: *Io.File.Reader) Loa
 
         const member_sig = try r.peek(4);
         const machine: std.coff.IMAGE.FILE.MACHINE =
-            @fromBackingInt(@intCast(std.mem.readInt(u16, member_sig[0..2], target_endian)));
+            @fromBackingInt(std.mem.readInt(u16, member_sig[0..2], target_endian));
         const sig = std.mem.readInt(u16, member_sig[2..4], target_endian);
 
         log.debug("verifyArchiveMember({s}) = 0x{x}+{x}", .{
@@ -5500,7 +5500,7 @@ fn updateNavInner(coff: *Coff, pt: Zcu.PerThread, nav_index: InternPool.Nav.Inde
             pt,
             .fromInterned(nav.resolved.?.value),
             &nw.interface,
-            .{ .atom_index = @fromBackingInt(@intCast(@backingInt(si))) },
+            .{ .atom_index = @fromBackingInt(@backingInt(si)) },
         ) catch |err| switch (err) {
             error.WriteFailed => return nw.err.?,
             else => |e| return e,
@@ -5554,7 +5554,7 @@ pub fn lowerUav(
             coff.const_prog_node.increaseEstimatedTotalItems(1);
         }
     }
-    return @fromBackingInt(@intCast(@backingInt(si)));
+    return @fromBackingInt(@backingInt(si));
 }
 
 pub fn updateFunc(
@@ -5630,7 +5630,7 @@ fn updateFuncInner(
         &coff.base,
         pt,
         func_index,
-        @fromBackingInt(@intCast(@backingInt(si))),
+        @fromBackingInt(@backingInt(si)),
         mir,
         &nw.interface,
         .none,
@@ -6095,7 +6095,7 @@ pub fn idle(coff: *Coff, tid: Zcu.PerThread.Id) !bool {
     task: {
         // TODO: Idle task for flushing obj into lib
         if (coff.input_section_pending_index < coff.input_sections.items.len) {
-            const isi: Node.InputSection.Index = @fromBackingInt(@intCast(coff.input_section_pending_index));
+            const isi: Node.InputSection.Index = @fromBackingInt(coff.input_section_pending_index);
             coff.input_section_pending_index += 1;
             const sub_prog_node = coff.idleProgNode(tid, coff.input_prog_node, coff.getNode(isi.symbol(coff).node(coff)));
             defer sub_prog_node.end();
@@ -6244,7 +6244,7 @@ fn flushUav(
         pt,
         .fromInterned(uav_val),
         &nw.interface,
-        .{ .atom_index = @fromBackingInt(@intCast(@backingInt(si))) },
+        .{ .atom_index = @fromBackingInt(@backingInt(si)) },
     ) catch |err| switch (err) {
         error.WriteFailed => return nw.err.?,
         else => |e| return e,
@@ -6823,8 +6823,8 @@ fn flushLazy(coff: *Coff, pt: Zcu.PerThread, lmr: Node.LazyMapRef) !void {
                 };
                 const ni = try coff.mf.addLastChildNode(gpa, sec_si.node(coff), .{ .moved = true });
                 coff.nodes.appendAssumeCapacity(switch (lazy.kind) {
-                    .code => .{ .lazy_code = @fromBackingInt(@intCast(lmr.index)) },
-                    .const_data => .{ .lazy_const_data = @fromBackingInt(@intCast(lmr.index)) },
+                    .code => .{ .lazy_code = @fromBackingInt(lmr.index) },
+                    .const_data => .{ .lazy_const_data = @fromBackingInt(lmr.index) },
                 });
                 sym.ni = ni;
                 sym.section_number = sec_si.get(coff).section_number;
@@ -6850,7 +6850,7 @@ fn flushLazy(coff: *Coff, pt: Zcu.PerThread, lmr: Node.LazyMapRef) !void {
         &required_alignment,
         &nw.interface,
         .none,
-        .{ .atom_index = @fromBackingInt(@intCast(@backingInt(si))) },
+        .{ .atom_index = @fromBackingInt(@backingInt(si)) },
     ) catch |err| switch (err) {
         error.WriteFailed => return nw.err.?,
         else => |e| return e,
@@ -7032,7 +7032,7 @@ fn flushMoved(coff: *Coff, ni: MappedFile.Node.Index) !void {
                 coff.exportNamePointerTableSlice(),
                 coff.exportOrdinalTableSlice(),
             ) |*np, target_ord| {
-                const ord: ExportTable.Ordinal = @fromBackingInt(@intCast(coff.targetLoad(&target_ord.unbiased_ordinal)));
+                const ord: ExportTable.Ordinal = @fromBackingInt(coff.targetLoad(&target_ord.unbiased_ordinal));
                 const entry = ord.get(coff);
                 coff.targetStore(
                     &np.name_rva,
@@ -7395,11 +7395,11 @@ fn updateExportsInner(
     try coff.symbols.ensureUnusedCapacity(gpa, export_indices.len);
     const exported_si: Symbol.Index = switch (exported) {
         .nav => |nav| try coff.navSymbol(zcu, nav),
-        .uav => |uav| @fromBackingInt(@intCast(@backingInt(try coff.lowerUav(
+        .uav => |uav| @fromBackingInt(@backingInt(try coff.lowerUav(
             pt,
             uav,
             Type.fromInterned(ip.typeOf(uav)).abiAlignment(zcu),
-        )))),
+        ))),
     };
     switch (exported) {
         .nav => |nav| log.debug("updateExports({f}) = {d}", .{ ip.getNav(nav).fqn.fmt(ip), exported_si }),
@@ -7479,7 +7479,7 @@ fn updateExportsInner(
                 const ordinal_table_slice = coff.exportOrdinalTableSlice();
                 if (ordinal_table_slice.len > 0 and !coff.export_table.pending_sort) {
                     const tail_index: ExportTable.Ordinal =
-                        @fromBackingInt(@intCast(ordinal_table_slice[ordinal_table_slice.len - 1].unbiased_ordinal));
+                        @fromBackingInt(ordinal_table_slice[ordinal_table_slice.len - 1].unbiased_ordinal);
                     const tail_entry = tail_index.get(coff);
                     const tail_name = name_table_slice[tail_entry.name_index..][0..tail_entry.name_len];
                     coff.export_table.pending_sort = std.mem.lessThan(u8, name, tail_name);

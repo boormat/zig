@@ -76,7 +76,7 @@ test tagName {
 }
 
 /// Determines the length of a direct-mapped enum array, indexed by
-/// @intCast(usize, @intFromEnum(enum_value)).
+/// @intCast(usize, @backingInt(enum_value)).
 /// If the enum is non-exhaustive, the resulting length will only be enough
 /// to hold all explicit fields.
 /// If the enum contains any fields with values that cannot be represented
@@ -111,7 +111,7 @@ pub fn directEnumArrayLen(comptime E: type, comptime max_unused_slots: comptime_
 }
 
 /// Initializes an array of Data which can be indexed by
-/// @intCast(usize, @intFromEnum(enum_value)).
+/// @intCast(usize, @backingInt(enum_value)).
 /// If the enum is non-exhaustive, the resulting array will only be large enough
 /// to hold all explicit fields.
 /// If the enum contains any fields with values that cannot be represented
@@ -148,7 +148,7 @@ test directEnumArray {
 }
 
 /// Initializes an array of Data which can be indexed by
-/// @intCast(usize, @intFromEnum(enum_value)).  The enum must be exhaustive.
+/// @intCast(usize, @backingInt(enum_value)).  The enum must be exhaustive.
 /// If the enum contains any fields with values that cannot be represented
 /// by usize, a compile error is issued.  The max_unused_slots parameter limits
 /// the total number of items which have no matching enum key (holes in the enum

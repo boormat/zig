@@ -1280,7 +1280,7 @@ pub fn fromName(name: []const u8) ?Properties {
 
 pub fn tagFromName(name: []const u8) ?Tag {
     const unique_index = uniqueIndex(name) orelse return null;
-    return @enumFromInt(unique_index - 1);
+    return @fromBackingInt(unique_index - 1);
 }
 
 pub fn fromTag(tag: Tag) Properties {

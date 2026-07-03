@@ -819,27 +819,27 @@ pub const Tag = enum(u16) {    __bmma_m8n8k128_ld_a_b1,
 
 pub fn fromName(name: []const u8) ?Properties {
     const data_index = tagFromName(name) orelse return null;
-    return data[@intFromEnum(data_index)];
+    return data[@backingInt(data_index)];
 }
 
 pub fn tagFromName(name: []const u8) ?Tag {
     const unique_index = uniqueIndex(name) orelse return null;
-    return @enumFromInt(unique_index - 1);
+    return @fromBackingInt(unique_index - 1);
 }
 
 pub fn fromTag(tag: Tag) Properties {
-    return data[@intFromEnum(tag)];
+    return data[@backingInt(tag)];
 }
 
 pub fn nameFromTagIntoBuf(tag: Tag, name_buf: []u8) []u8 {
     std.debug.assert(name_buf.len >= longest_name);
-    const unique_index = @intFromEnum(tag) + 1;
+    const unique_index = @backingInt(tag) + 1;
     return nameFromUniqueIndex(unique_index, name_buf);
 }
 
 pub fn nameFromTag(tag: Tag) NameBuf {
     var name_buf: NameBuf = undefined;
-    const unique_index = @intFromEnum(tag) + 1;
+    const unique_index = @backingInt(tag) + 1;
     const name = nameFromUniqueIndex(unique_index, &name_buf.buf);
     name_buf.len = @intCast(name.len);
     return name_buf;

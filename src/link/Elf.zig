@@ -135,7 +135,7 @@ const OptionalProgramHeaderIndex = enum(u16) {
 
     fn unwrap(i: OptionalProgramHeaderIndex) ?ProgramHeaderIndex {
         if (i == .none) return null;
-        return @fromBackingInt(@intCast(@backingInt(i)));
+        return @fromBackingInt(@backingInt(i));
     }
 
     fn int(i: OptionalProgramHeaderIndex) ?u16 {
@@ -148,7 +148,7 @@ const ProgramHeaderIndex = enum(u16) {
     _,
 
     fn toOptional(i: ProgramHeaderIndex) OptionalProgramHeaderIndex {
-        const result: OptionalProgramHeaderIndex = @fromBackingInt(@intCast(@backingInt(i)));
+        const result: OptionalProgramHeaderIndex = @fromBackingInt(@backingInt(i));
         assert(result != .none);
         return result;
     }
@@ -2314,13 +2314,13 @@ fn sortPhdrs(
 
     inline for (@typeInfo(ProgramHeaderIndexes).@"struct".field_names) |field_name| {
         if (@field(special_indexes, field_name).int()) |special_index| {
-            @field(special_indexes, field_name) = @fromBackingInt(@intCast(backlinks[special_index]));
+            @field(special_indexes, field_name) = @fromBackingInt(backlinks[special_index]);
         }
     }
 
     for (section_indexes) |*opt_phndx| {
         if (opt_phndx.int()) |index| {
-            opt_phndx.* = @fromBackingInt(@intCast(backlinks[index]));
+            opt_phndx.* = @fromBackingInt(backlinks[index]);
         }
     }
 }
@@ -4345,7 +4345,7 @@ fn createThunks(elf_file: *Elf, atom_list: *AtomList) !void {
             for (atom_ptr.relocs(elf_file)) |rel| {
                 const is_reachable = switch (cpu_arch) {
                     .aarch64, .aarch64_be => r: {
-                        const r_type: elf.R_AARCH64 = @fromBackingInt(@intCast(rel.r_type()));
+                        const r_type: elf.R_AARCH64 = @fromBackingInt(rel.r_type());
                         if (r_type != .CALL26 and r_type != .JUMP26) break :r true;
                         const target_ref = file_ptr.resolveSymbol(rel.r_sym(), elf_file);
                         const target = elf_file.symbol(target_ref).?;

@@ -310,7 +310,7 @@ pub fn setOutputSym(symbol: Symbol, elf_file: *Elf, out: *elf.Elf64_Sym) void {
         break :blk symbol.address(.{ .plt = false, .trampoline = false }, elf_file);
     };
     const st_other = blk: {
-        const vis = @as(elf.STV, @fromBackingInt(@intCast(@as(u3, @truncate(esym.st_other)))));
+        const vis = @as(elf.STV, @fromBackingInt(@truncate(esym.st_other)));
         if (file_ptr != .shared_object or vis != elf.STV.PROTECTED) break :blk esym.st_other;
         // Reset protected visibility to default for symbols originating in shared objects
         break :blk esym.st_other & 0b11111000;

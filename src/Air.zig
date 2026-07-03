@@ -1047,7 +1047,7 @@ pub const Inst = struct {
         pub fn unwrap(index: Index) union(enum) { ref: Inst.Ref, target: u31 } {
             const low_index: u31 = @truncate(@backingInt(index));
             return switch (@as(u1, @intCast(@backingInt(index) >> 31))) {
-                0 => .{ .ref = @fromBackingInt(@intCast(@as(u32, 1 << 31) | low_index)) },
+                0 => .{ .ref = @fromBackingInt(@as(u32, 1 << 31) | low_index) },
                 1 => .{ .target = low_index },
             };
         }
@@ -1057,7 +1057,7 @@ pub const Inst = struct {
         }
 
         pub fn fromTargetIndex(index: u31) Index {
-            return @fromBackingInt(@intCast((1 << 31) | @as(u32, index)));
+            return @fromBackingInt((1 << 31) | @as(u32, index));
         }
 
         pub fn toTargetIndex(index: Index) u31 {
@@ -1223,7 +1223,7 @@ pub const Inst = struct {
             return switch (ref) {
                 .none => .none,
                 else => if (@backingInt(ref) >> 31 == 0)
-                    @fromBackingInt(@intCast(@as(u31, @truncate(@backingInt(ref)))))
+                    @fromBackingInt(@as(u31, @truncate(@backingInt(ref))))
                 else
                     null,
             };
@@ -1238,7 +1238,7 @@ pub const Inst = struct {
             return switch (ref) {
                 .none => null,
                 else => if (@backingInt(ref) >> 31 != 0)
-                    @fromBackingInt(@intCast(@as(u31, @truncate(@backingInt(ref)))))
+                    @fromBackingInt(@as(u31, @truncate(@backingInt(ref))))
                 else
                     null,
             };
@@ -1253,7 +1253,7 @@ pub const Inst = struct {
                 .none => .none,
                 else => {
                     assert(@backingInt(ip_index) >> 31 == 0);
-                    return @fromBackingInt(@intCast(@as(u31, @intCast(@backingInt(ip_index)))));
+                    return @fromBackingInt(@as(u31, @intCast(@backingInt(ip_index))));
                 },
             };
         }
@@ -1445,7 +1445,7 @@ pub const VectorCmp = struct {
     op: u32,
 
     pub fn compareOperator(self: VectorCmp) std.math.CompareOperator {
-        return @fromBackingInt(@intCast(@as(u3, @intCast(self.op))));
+        return @fromBackingInt(@intCast(self.op));
     }
 
     pub fn encodeOp(compare_operator: std.math.CompareOperator) u32 {
@@ -1474,7 +1474,7 @@ pub const ShuffleOneMask = packed struct(u32) {
     pub fn unwrap(raw: ShuffleOneMask) Unwrapped {
         return switch (raw.kind) {
             .elem => .{ .elem = raw.index },
-            .value => .{ .value = @fromBackingInt(@intCast(raw.index)) },
+            .value => .{ .value = @fromBackingInt(raw.index) },
         };
     }
 };
@@ -1485,10 +1485,10 @@ pub const ShuffleTwoMask = enum(u32) {
     undef = std.math.maxInt(u32),
     _,
     pub fn aElem(idx: u32) ShuffleTwoMask {
-        return @fromBackingInt(@intCast(idx << 1));
+        return @fromBackingInt(idx << 1);
     }
     pub fn bElem(idx: u32) ShuffleTwoMask {
-        return @fromBackingInt(@intCast(idx << 1 | 1));
+        return @fromBackingInt(idx << 1 | 1);
     }
     pub const Unwrapped = union(enum) {
         /// The resulting element is this index into the first runtime vector.
@@ -1549,11 +1549,11 @@ pub const Cmpxchg = struct {
     flags: u32,
 
     pub fn successOrder(self: Cmpxchg) std.lang.AtomicOrder {
-        return @fromBackingInt(@intCast(@as(u3, @truncate(self.flags))));
+        return @fromBackingInt(@as(u3, @truncate(self.flags)));
     }
 
     pub fn failureOrder(self: Cmpxchg) std.lang.AtomicOrder {
-        return @fromBackingInt(@intCast(@as(u3, @intCast(self.flags >> 3))));
+        return @fromBackingInt(@intCast(self.flags >> 3));
     }
 };
 
@@ -1564,11 +1564,11 @@ pub const AtomicRmw = struct {
     flags: u32,
 
     pub fn ordering(self: AtomicRmw) std.lang.AtomicOrder {
-        return @fromBackingInt(@intCast(@as(u3, @truncate(self.flags))));
+        return @fromBackingInt(@as(u3, @truncate(self.flags)));
     }
 
     pub fn op(self: AtomicRmw) std.lang.AtomicRmwOp {
-        return @fromBackingInt(@intCast(@as(u4, @intCast(self.flags >> 3))));
+        return @fromBackingInt(@intCast(self.flags >> 3));
     }
 };
 
@@ -1869,7 +1869,7 @@ pub fn extraData(air: Air, comptime T: type, index: usize) struct { data: T, end
     inline for (info.field_names, info.field_types) |field_name, field_type| {
         @field(result, field_name) = switch (field_type) {
             u32 => air.extra.items[i],
-            InternPool.Index, Inst.Ref => @fromBackingInt(@intCast(air.extra.items[i])),
+            InternPool.Index, Inst.Ref => @fromBackingInt(air.extra.items[i]),
             i32, CondBr.BranchHints, Asm.Flags => @bitCast(air.extra.items[i]),
             else => @compileError("bad field type: " ++ @typeName(field_type)),
         };
@@ -2154,7 +2154,7 @@ pub const UnwrappedSwitch = struct {
     fn getHintInner(us: UnwrappedSwitch, idx: u32) std.lang.BranchHint {
         const bag = us.air.extra.items[us.branch_hints_start..][idx / 10];
         const bits: u3 = @truncate(bag >> @intCast(3 * (idx % 10)));
-        return @fromBackingInt(@intCast(bits));
+        return @fromBackingInt(bits);
     }
 
     pub fn iterateCases(us: UnwrappedSwitch) CaseIterator {
@@ -2464,7 +2464,7 @@ pub fn unwrapShuffleOne(air: *const Air, zcu: *const Zcu, inst_index: Inst.Index
     const extra_idx = inst.data.ty_pl.payload;
     return .{
         .result_ty = result_ty,
-        .operand = @fromBackingInt(@intCast(air.extra.items[extra_idx + mask_len])),
+        .operand = @fromBackingInt(air.extra.items[extra_idx + mask_len]),
         .mask = @ptrCast(air.extra.items[extra_idx..][0..mask_len]),
     };
 }
@@ -2487,8 +2487,8 @@ pub fn unwrapShuffleTwo(air: *const Air, zcu: *const Zcu, inst_index: Inst.Index
     const extra_idx = inst.data.ty_pl.payload;
     return .{
         .result_ty = result_ty,
-        .operand_a = @fromBackingInt(@intCast(air.extra.items[extra_idx + mask_len + 0])),
-        .operand_b = @fromBackingInt(@intCast(air.extra.items[extra_idx + mask_len + 1])),
+        .operand_a = @fromBackingInt(air.extra.items[extra_idx + mask_len + 0]),
+        .operand_b = @fromBackingInt(air.extra.items[extra_idx + mask_len + 1]),
         .mask = @ptrCast(air.extra.items[extra_idx..][0..mask_len]),
     };
 }

@@ -6,7 +6,7 @@ const MyEnum = enum(u8) {
 };
 pub fn main() !void {
     var stdout_writer = std.Io.File.stdout().writerStreaming(io, &.{});
-    try stdout_writer.interface.print("{}\n", .{@intFromEnum(MyEnum.foo)});
+    try stdout_writer.interface.print("{}\n", .{@backingInt(MyEnum.foo)});
 }
 const std = @import("std");
 const io = std.Io.Threaded.global_single_threaded.io();
@@ -19,7 +19,7 @@ const MyEnum = enum(u8) {
 };
 pub fn main() !void {
     var stdout_writer = std.Io.File.stdout().writerStreaming(io, &.{});
-    try stdout_writer.interface.print("{}\n", .{@intFromEnum(MyEnum.foo)});
+    try stdout_writer.interface.print("{}\n", .{@backingInt(MyEnum.foo)});
 }
 const std = @import("std");
 const io = std.Io.Threaded.global_single_threaded.io();

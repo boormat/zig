@@ -142,7 +142,7 @@ const RuntimeIndex = enum(u32) {
     _,
 
     pub fn increment(ri: *RuntimeIndex) void {
-        ri.* = @fromBackingInt(@intCast(@backingInt(ri.*) + 1));
+        ri.* = @fromBackingInt(@backingInt(ri.*) + 1);
     }
 };
 
@@ -253,7 +253,7 @@ pub const InferredErrorSet = struct {
 /// be called safely for any of the instructions passed in.
 pub const InstMap = struct {
     items: []Air.Inst.Ref = &[_]Air.Inst.Ref{},
-    start: Zir.Inst.Index = @fromBackingInt(@intCast(0)),
+    start: Zir.Inst.Index = @fromBackingInt(0),
 
     pub fn deinit(map: InstMap, allocator: mem.Allocator) void {
         allocator.free(map.items);
@@ -336,7 +336,7 @@ pub const InstMap = struct {
 
         allocator.free(map.items);
         map.items = new_items;
-        map.start = @fromBackingInt(@intCast(better_start));
+        map.start = @fromBackingInt(better_start);
     }
 };
 
@@ -1997,7 +1997,7 @@ fn resolveInst(sema: *Sema, zir_ref: Zir.Inst.Ref) Air.Inst.Ref {
     }
     // First section of indexes correspond to a set number of constant values.
     // We intentionally map the same indexes to the same values between ZIR and AIR.
-    return @fromBackingInt(@intCast(@backingInt(zir_ref)));
+    return @fromBackingInt(@backingInt(zir_ref));
 }
 
 fn resolveConstBool(
@@ -3051,7 +3051,7 @@ fn zirErrorSetDecl(
     var extra_index: u32 = @intCast(extra.end);
     const extra_index_end = extra_index + extra.data.fields_len;
     while (extra_index < extra_index_end) : (extra_index += 1) {
-        const name_index: Zir.NullTerminatedString = @fromBackingInt(@intCast(sema.code.extra[extra_index]));
+        const name_index: Zir.NullTerminatedString = @fromBackingInt(sema.code.extra[extra_index]);
         const name = sema.code.nullTerminatedString(name_index);
         const name_ip = try zcu.intern_pool.getOrPutString(gpa, io, pt.tid, name, .no_embedded_nulls);
         _ = try pt.getErrorValue(name_ip);
@@ -3319,13 +3319,13 @@ fn zirAllocExtended(
     var extra_index: usize = extra.end;
 
     const var_ty: Type = if (small.has_type) blk: {
-        const type_ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_index]));
+        const type_ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_index]);
         extra_index += 1;
         break :blk try sema.resolveType(block, ty_src, type_ref);
     } else undefined;
 
     const alignment = if (small.has_align) blk: {
-        const align_ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_index]));
+        const align_ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_index]);
         extra_index += 1;
         break :blk try sema.resolveAlign(block, align_src, align_ref);
     } else .none;
@@ -5142,7 +5142,7 @@ fn zirTrap(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!void {
 }
 
 fn zirBreakpoint(sema: *Sema, block: *Block, extended: Zir.Inst.Extended.InstData) CompileError!void {
-    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@intCast(@as(i32, @bitCast(extended.operand))));
+    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@bitCast(extended.operand));
     const src = block.nodeOffset(src_node);
     if (block.isComptime())
         return sema.fail(block, src, "encountered @breakpoint at comptime", .{});
@@ -5163,7 +5163,7 @@ fn zirLoop(sema: *Sema, parent_block: *Block, inst: Zir.Inst.Index) CompileError
     // point to it, even if it doesn't end up getting used because the code ends up being
     // comptime evaluated.
     const block_inst: Air.Inst.Index = @fromBackingInt(@intCast(sema.air_instructions.len));
-    const loop_inst: Air.Inst.Index = @fromBackingInt(@intCast(@backingInt(block_inst) + 1));
+    const loop_inst: Air.Inst.Index = @fromBackingInt(@backingInt(block_inst) + 1);
     try sema.air_instructions.ensureUnusedCapacity(gpa, 2);
     sema.air_instructions.appendAssumeCapacity(.{
         .tag = .block,
@@ -6194,7 +6194,7 @@ fn zirCall(
     const extra = sema.code.extraData(ExtraType, inst_data.payload_index);
     const args_len = extra.data.flags.args_len;
 
-    const modifier: std.lang.CallModifier = @fromBackingInt(@intCast(extra.data.flags.packed_modifier));
+    const modifier: std.lang.CallModifier = @fromBackingInt(extra.data.flags.packed_modifier);
     const ensure_result_used = extra.data.flags.ensure_result_used;
     const pop_error_return_trace = extra.data.flags.pop_error_return_trace;
 
@@ -6243,7 +6243,7 @@ fn zirCall(
     } };
 
     // AstGen ensures that a call instruction is always preceded by a dbg_stmt instruction.
-    const call_dbg_node: Zir.Inst.Index = @fromBackingInt(@intCast(@backingInt(inst) - 1));
+    const call_dbg_node: Zir.Inst.Index = @fromBackingInt(@backingInt(inst) - 1);
     const call_inst = try sema.analyzeCall(block, func, func_ty, callee_src, call_src, modifier, ensure_result_used, args_info, call_dbg_node, .call);
 
     if (block.ownerModule().error_tracing and
@@ -8325,7 +8325,7 @@ fn zirFunc(
     else switch (extra.data.ret_ty.body_len) {
         0 => .void,
         1 => blk: {
-            const ret_ty_ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_index]));
+            const ret_ty_ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_index]);
             extra_index += 1;
             break :blk try sema.resolveType(block, ret_ty_src, ret_ty_ref);
         },
@@ -10461,7 +10461,7 @@ fn finishSwitchBr(
 
     // AstGen guarantees that the instruction immediately preceding
     // switch_block[_ref]/switch_block_err_union is a dbg_stmt.
-    const cond_dbg_node_index: Zir.Inst.Index = @fromBackingInt(@intCast(@backingInt(switch_inst) - 1));
+    const cond_dbg_node_index: Zir.Inst.Index = @fromBackingInt(@backingInt(switch_inst) - 1);
 
     const else_is_named_only = has_else and has_under;
 
@@ -15167,7 +15167,7 @@ fn zirAsm(
     const is_global_assembly = sema.func_index == .none;
 
     const asm_source: []const u8 = if (tmpl_is_expr) s: {
-        const tmpl: Zir.Inst.Ref = @fromBackingInt(@intCast(@backingInt(extra.data.asm_source)));
+        const tmpl: Zir.Inst.Ref = @fromBackingInt(@backingInt(extra.data.asm_source));
         break :s try sema.resolveConstString(block, src, tmpl, .{ .simple = .inline_assembly_code });
     } else sema.code.nullTerminatedString(extra.data.asm_source);
 
@@ -15725,7 +15725,7 @@ fn zirClosureGet(sema: *Sema, block: *Block, extended: Zir.Inst.Extended.InstDat
     const ip = &zcu.intern_pool;
     const captures = Type.fromInterned(zcu.namespacePtr(block.namespace).owner_type).getCaptures(zcu);
 
-    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@intCast(@as(i32, @bitCast(extended.operand))));
+    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@bitCast(extended.operand));
     const src = block.nodeOffset(src_node);
 
     const capture_ty = switch (captures.get(ip)[extended.small].unwrap()) {
@@ -15821,7 +15821,7 @@ fn zirFrameAddress(
     block: *Block,
     extended: Zir.Inst.Extended.InstData,
 ) CompileError!Air.Inst.Ref {
-    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@intCast(@as(i32, @bitCast(extended.operand))));
+    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@bitCast(extended.operand));
     const src = block.nodeOffset(src_node);
     try sema.requireRuntimeBlock(block, src, null);
     return try block.addNoOp(.frame_addr);
@@ -18244,7 +18244,7 @@ fn zirPtrType(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!Air
     var extra_i = extra.end;
 
     const sentinel = if (inst_data.flags.has_sentinel) blk: {
-        const ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_i]));
+        const ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_i]);
         extra_i += 1;
         const coerced = try sema.coerce(block, elem_ty, sema.resolveInst(ref), sentinel_src);
         const val = try sema.resolveConstDefinedValue(block, sentinel_src, coerced, .{ .simple = .pointer_sentinel });
@@ -18257,7 +18257,7 @@ fn zirPtrType(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!Air
     } else .none;
 
     const abi_align: Alignment = if (inst_data.flags.has_align) blk: {
-        const ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_i]));
+        const ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_i]);
         extra_i += 1;
         const coerced = try sema.coerce(block, align_ty, sema.resolveInst(ref), align_src);
         const val = try sema.resolveConstDefinedValue(block, align_src, coerced, .{ .simple = .@"align" });
@@ -18266,20 +18266,20 @@ fn zirPtrType(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!Air
     } else .none;
 
     const address_space: std.lang.AddressSpace = if (inst_data.flags.has_addrspace) blk: {
-        const ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_i]));
+        const ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_i]);
         extra_i += 1;
         break :blk try sema.resolveAddressSpace(block, addrspace_src, ref, .pointer);
     } else if (elem_ty.zigTypeTag(zcu) == .@"fn" and target.cpu.arch == .avr) .flash else .generic;
 
     const bit_offset: u16 = if (inst_data.flags.has_bit_range) blk: {
-        const ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_i]));
+        const ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_i]);
         extra_i += 1;
         const bit_offset = try sema.resolveInt(block, bitoffset_src, ref, .u16, .{ .simple = .type });
         break :blk @intCast(bit_offset);
     } else 0;
 
     const host_size: u16 = if (inst_data.flags.has_bit_range) blk: {
-        const ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_i]));
+        const ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_i]);
         extra_i += 1;
         const host_size = try sema.resolveInt(block, hostsize_src, ref, .u16, .{ .simple = .type });
         break :blk @intCast(host_size);
@@ -19437,7 +19437,7 @@ fn zirFrame(
     block: *Block,
     extended: Zir.Inst.Extended.InstData,
 ) CompileError!Air.Inst.Ref {
-    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@intCast(@as(i32, @bitCast(extended.operand))));
+    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@bitCast(extended.operand));
     const src = block.nodeOffset(src_node);
     return sema.failWithUseOfAsync(block, src);
 }
@@ -19682,7 +19682,7 @@ fn zirReifySliceArgTy(
     const zcu = pt.zcu;
 
     const extra = sema.code.extraData(Zir.Inst.UnNode, extended.operand).data;
-    const info: Zir.Inst.ReifySliceArgInfo = @fromBackingInt(@intCast(extended.small));
+    const info: Zir.Inst.ReifySliceArgInfo = @fromBackingInt(extended.small);
 
     const src = block.nodeOffset(extra.node);
 
@@ -20962,7 +20962,7 @@ fn zirCVaEnd(sema: *Sema, block: *Block, extended: Zir.Inst.Extended.InstData) C
 }
 
 fn zirCVaStart(sema: *Sema, block: *Block, extended: Zir.Inst.Extended.InstData) CompileError!Air.Inst.Ref {
-    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@intCast(@as(i32, @bitCast(extended.operand))));
+    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@bitCast(extended.operand));
     const src = block.nodeOffset(src_node);
 
     const va_list_ty = try sema.getStdLangType(src, .VaList);
@@ -21061,7 +21061,7 @@ fn zirRoundCast(
 
     const operand = sema.resolveInst(extra.rhs);
 
-    const round_op: Zir.Inst.RoundOp = @fromBackingInt(@intCast(extended.small));
+    const round_op: Zir.Inst.RoundOp = @fromBackingInt(extended.small);
     const mode: IntFromFloatMode = switch (round_op) {
         .round => .round,
         .floor => .floor,
@@ -24744,7 +24744,7 @@ fn zirFuncFancy(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!A
         const val = try sema.resolveGenericBody(block, cc_src, body, inst, cc_ty, .{ .simple = .@"callconv" });
         break :blk try sema.analyzeValueAsCallconv(block, cc_src, val);
     } else if (extra.data.bits.has_cc_ref) blk: {
-        const cc_ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_index]));
+        const cc_ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_index]);
         extra_index += 1;
         const cc_ty = try sema.getStdLangType(cc_src, .CallingConvention);
         const uncoerced_cc = sema.resolveInst(cc_ref);
@@ -24788,7 +24788,7 @@ fn zirFuncFancy(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!A
         const ty = val.toType();
         break :blk ty;
     } else if (extra.data.bits.has_ret_ty_ref) blk: {
-        const ret_ty_ref: Zir.Inst.Ref = @fromBackingInt(@intCast(sema.code.extra[extra_index]));
+        const ret_ty_ref: Zir.Inst.Ref = @fromBackingInt(sema.code.extra[extra_index]);
         extra_index += 1;
         if (extra.data.bits.ret_ty_is_generic) break :blk .generic_poison;
 
@@ -25211,9 +25211,9 @@ fn zirStdLangValue(sema: *Sema, block: *Block, extended: Zir.Inst.Extended.InstD
     const io = comp.io;
     const ip = &zcu.intern_pool;
 
-    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@intCast(@as(i32, @bitCast(extended.operand))));
+    const src_node: std.zig.Ast.Node.Offset = @fromBackingInt(@bitCast(extended.operand));
     const src = block.nodeOffset(src_node);
-    const value: Zir.Inst.StdLangValue = @fromBackingInt(@intCast(extended.small));
+    const value: Zir.Inst.StdLangValue = @fromBackingInt(extended.small);
 
     const std_lang_type: Zcu.StdLangDecl = switch (value) {
         // zig fmt: off
@@ -25268,10 +25268,10 @@ fn zirInplaceArithResultTy(sema: *Sema, extended: Zir.Inst.Extended.InstData) Co
     const pt = sema.pt;
     const zcu = pt.zcu;
 
-    const lhs = sema.resolveInst(@fromBackingInt(@intCast(extended.operand)));
+    const lhs = sema.resolveInst(@fromBackingInt(extended.operand));
     const lhs_ty = sema.typeOf(lhs);
 
-    const op: Zir.Inst.InplaceOp = @fromBackingInt(@intCast(extended.small));
+    const op: Zir.Inst.InplaceOp = @fromBackingInt(extended.small);
     const ty: Type = switch (op) {
         .add_eq => ty: {
             const ptr_size = lhs_ty.ptrSizeOrNull(zcu) orelse break :ty lhs_ty;
@@ -25718,8 +25718,8 @@ fn addSafetyCheckExtra(
 
     try sema.air_instructions.ensureUnusedCapacity(gpa, 3);
     const block_inst: Air.Inst.Index = @fromBackingInt(@intCast(sema.air_instructions.len));
-    const cond_br_inst: Air.Inst.Index = @fromBackingInt(@intCast(@backingInt(block_inst) + 1));
-    const br_inst: Air.Inst.Index = @fromBackingInt(@intCast(@backingInt(cond_br_inst) + 1));
+    const cond_br_inst: Air.Inst.Index = @fromBackingInt(@backingInt(block_inst) + 1);
+    const br_inst: Air.Inst.Index = @fromBackingInt(@backingInt(cond_br_inst) + 1);
     sema.air_instructions.appendAssumeCapacity(.{
         .tag = .block,
         .data = .{ .ty_pl = .{

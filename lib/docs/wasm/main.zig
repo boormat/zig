@@ -872,7 +872,7 @@ export fn find_decl() Decl.Index {
         g.match_fqn.clearRetainingCapacity();
         decl.fqn(&g.match_fqn) catch @panic("OOM");
         if (std.mem.eql(u8, g.match_fqn.items, input_string.items)) {
-            //const path = @as(Decl.Index, @enumFromInt(decl_index)).get().file.path();
+            // const path = @as(Decl.Index, @fromBackingInt(@intCast(decl_index))).get().file.path();
             //log.debug("find_decl '{s}' found in {s}", .{ input_string.items, path });
             return @fromBackingInt(@intCast(decl_index));
         }

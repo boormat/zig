@@ -209,13 +209,13 @@ const Node = union(enum) {
 
         pub fn localSymbolRange(ii: InputIndex, elf: *Elf) [2]Symbol.LocalIndex {
             if (@backingInt(ii) + 1 < elf.inputs.items.len) {
-                const next_ii: InputIndex = @fromBackingInt(@intCast(@backingInt(ii) + 1));
+                const next_ii: InputIndex = @fromBackingInt(@backingInt(ii) + 1);
                 return .{ ii.fileSymbol(elf), next_ii.fileSymbol(elf) };
             } else {
                 const local_symbols_len = switch (elf.shdrPtr(.symtab)) {
                     inline else => |shdr| elf.targetLoad(&shdr.info),
                 };
-                return .{ ii.fileSymbol(elf), @fromBackingInt(@intCast(local_symbols_len)) };
+                return .{ ii.fileSymbol(elf), @fromBackingInt(local_symbols_len) };
             }
         }
     };
@@ -300,13 +300,13 @@ const Node = union(enum) {
 
     pub const Known = struct {
         comptime file: MappedFile.Node.Index = .root,
-        comptime ehdr: MappedFile.Node.Index = @fromBackingInt(@intCast(1)),
-        comptime shdr: MappedFile.Node.Index = @fromBackingInt(@intCast(2)),
-        comptime rodata: MappedFile.Node.Index = @fromBackingInt(@intCast(3)),
-        comptime phdr: MappedFile.Node.Index = @fromBackingInt(@intCast(4)),
-        comptime text: MappedFile.Node.Index = @fromBackingInt(@intCast(5)),
-        comptime data: MappedFile.Node.Index = @fromBackingInt(@intCast(6)),
-        comptime data_rel_ro: MappedFile.Node.Index = @fromBackingInt(@intCast(7)),
+        comptime ehdr: MappedFile.Node.Index = @fromBackingInt(1),
+        comptime shdr: MappedFile.Node.Index = @fromBackingInt(2),
+        comptime rodata: MappedFile.Node.Index = @fromBackingInt(3),
+        comptime phdr: MappedFile.Node.Index = @fromBackingInt(4),
+        comptime text: MappedFile.Node.Index = @fromBackingInt(5),
+        comptime data: MappedFile.Node.Index = @fromBackingInt(6),
+        comptime data_rel_ro: MappedFile.Node.Index = @fromBackingInt(7),
 
         tls: MappedFile.Node.Index,
     };
@@ -317,11 +317,11 @@ const Node = union(enum) {
 
     /// In this linker implementation, `link.File.AtomId` is a type-erased `MappedFile.Node.Index`.
     fn toAtom(ni: MappedFile.Node.Index) link.File.AtomId {
-        return @fromBackingInt(@intCast(@backingInt(ni)));
+        return @fromBackingInt(@backingInt(ni));
     }
     /// In this linker implementation, `link.File.AtomId` is a type-erased `MappedFile.Node.Index`.
     fn fromAtom(atom: link.File.AtomId) MappedFile.Node.Index {
-        return @fromBackingInt(@intCast(@backingInt(atom)));
+        return @fromBackingInt(@backingInt(atom));
     }
 };
 
@@ -385,7 +385,7 @@ const Section = struct {
         ///
         /// This is the head of a single-linked list of free `ElfN.Rela` entries in this section.
         /// Entries in this list have `info.type` set to `R_*_NONE`, have `info.sym` set to 0, and
-        /// have `offset` set to `@enumFromInt(next)` where `next` is `RelaIndex.Optional`. Also,
+        /// have `offset` set to `@fromBackingInt(next)` where `next` is `RelaIndex.Optional`. Also,
         /// `addend` is set to the length of the list starting from this point; so the last node in
         /// the list has `addend = 1`, the one before it has `addend = 2`, etc. This is so that the
         /// head node always contains the current length of the list.
@@ -408,13 +408,13 @@ const Section = struct {
             fn unwrap(opt: RelaIndex.Optional) ?RelaIndex {
                 return switch (opt) {
                     .none => null,
-                    _ => @fromBackingInt(@intCast(@backingInt(opt))),
+                    _ => @fromBackingInt(@backingInt(opt)),
                 };
             }
         };
 
         fn toOptional(i: RelaIndex) RelaIndex.Optional {
-            return @fromBackingInt(@intCast(@backingInt(i)));
+            return @fromBackingInt(@backingInt(i));
         }
     };
 
@@ -449,8 +449,8 @@ const Section = struct {
 
         pub fn fromSection(sec: std.elf.Section) Index {
             return switch (sec) {
-                std.elf.SHN_UNDEF...std.elf.SHN_LORESERVE - 1 => @fromBackingInt(@intCast(sec)),
-                std.elf.SHN_LORESERVE...std.elf.SHN_HIRESERVE => @fromBackingInt(@intCast(reserve(sec))),
+                std.elf.SHN_UNDEF...std.elf.SHN_LORESERVE - 1 => @fromBackingInt(sec),
+                std.elf.SHN_LORESERVE...std.elf.SHN_HIRESERVE => @fromBackingInt(reserve(sec)),
             };
         }
         pub fn toSection(s: Index) ?std.elf.Section {
@@ -469,7 +469,7 @@ const Section = struct {
 
         fn name(s: Index, elf: *Elf) String(.shstrtab) {
             return switch (elf.shdrPtr(s)) {
-                inline else => |shdr| @fromBackingInt(@intCast(elf.targetLoad(&shdr.name))),
+                inline else => |shdr| @fromBackingInt(elf.targetLoad(&shdr.name)),
             };
         }
 
@@ -937,7 +937,7 @@ pub const MachineRelocType = union {
             .PPC64,
             .RISCV,
             .X86_64,
-            => |machine| @unionInit(MachineRelocType, @tagName(machine), @fromBackingInt(@intCast(int))),
+            => |machine| @unionInit(MachineRelocType, @tagName(machine), @fromBackingInt(int)),
         };
     }
     pub fn unwrap(rt: MachineRelocType, elf: *Elf) u32 {
@@ -1435,7 +1435,7 @@ fn addLocalSymbolAssumeCapacity(elf: *Elf, opts: AddLocalSymbolOptions) Symbol.L
 
             // `shdr.info` stores the index of the first global symbol. We will replace it with our
             // new local symbol, and move the global symbol to a new index at the end of the symtab.
-            const target_index: Symbol.Index = @fromBackingInt(@intCast(elf.targetLoad(&shdr.info)));
+            const target_index: Symbol.Index = @fromBackingInt(elf.targetLoad(&shdr.info));
 
             const old_size = elf.targetLoad(&shdr.size);
             const new_size = old_size + ent_size;
@@ -1457,7 +1457,7 @@ fn addLocalSymbolAssumeCapacity(elf: *Elf, opts: AddLocalSymbolOptions) Symbol.L
                 // ...then the `elf.symtab` metadata...
                 new_index.ptr(elf).* = target_index.ptr(elf).*;
                 // ...then update the `elf.globals` tracking.
-                const global_name: String(.strtab) = @fromBackingInt(@intCast(elf.targetLoad(&new_sym.name)));
+                const global_name: String(.strtab) = @fromBackingInt(elf.targetLoad(&new_sym.name));
                 elf.globalByName(global_name).?.symtab_index = new_index;
 
                 if (target_index.ptr(elf).first_target_reloc != .none) {
@@ -1483,7 +1483,7 @@ fn addLocalSymbolAssumeCapacity(elf: *Elf, opts: AddLocalSymbolOptions) Symbol.L
                 std.mem.byteSwapAllFields(class.ElfN().Sym, target_sym);
             }
 
-            return @fromBackingInt(@intCast(@backingInt(target_index)));
+            return @fromBackingInt(@backingInt(target_index));
         },
     }
 }
@@ -1933,7 +1933,7 @@ fn moveDemotedGlobal(elf: *Elf, global_ptr: *Symbol.Global) void {
         inline else => |shdr, class| {
             // `shdr.info` stores the index of the first global symbol. We are going to swap the
             // demoted symbol with that first global symbol, then increment that start index.
-            const dest_index: Symbol.Index = @fromBackingInt(@intCast(elf.targetLoad(&shdr.info)));
+            const dest_index: Symbol.Index = @fromBackingInt(elf.targetLoad(&shdr.info));
             const src_index = global_ptr.symtab_index;
 
             // This global should currently be in the "global symbols" part of the symtab, since our
@@ -1950,14 +1950,14 @@ fn moveDemotedGlobal(elf: *Elf, global_ptr: *Symbol.Global) void {
             const src_sym_ptr = @field(elf.symPtr(src_index), @tagName(class));
             const dest_sym_ptr = @field(elf.symPtr(dest_index), @tagName(class));
 
-            const this_name: String(.strtab) = @fromBackingInt(@intCast(elf.targetLoad(&src_sym_ptr.name)));
+            const this_name: String(.strtab) = @fromBackingInt(elf.targetLoad(&src_sym_ptr.name));
             assert(elf.globalByName(this_name).? == global_ptr);
             if (global_ptr.symtab_index.ptr(elf).first_target_reloc != .none) {
                 // This symbol's index is changing, so queue an update of relocs targeting it.
                 elf.changed_symtab_index.putAssumeCapacity(this_name, {});
             }
 
-            const other_name: String(.strtab) = @fromBackingInt(@intCast(elf.targetLoad(&dest_sym_ptr.name)));
+            const other_name: String(.strtab) = @fromBackingInt(elf.targetLoad(&dest_sym_ptr.name));
             const other_global_ptr = elf.globalByName(other_name).?;
             assert(other_global_ptr.symtab_index == dest_index);
             if (other_global_ptr.symtab_index.ptr(elf).first_target_reloc != .none) {
@@ -2029,7 +2029,7 @@ fn addPltEntry(elf: *Elf, global_name: String(.strtab), dynsym_index: u32) void 
             break :got_plt_addr elf.targetLoad(&shdr.addr) + offset;
         },
     };
-    elf.shndx.rela_plt.relaSetOffset(elf, @fromBackingInt(@intCast(plt_index)), got_plt_addr);
+    elf.shndx.rela_plt.relaSetOffset(elf, @fromBackingInt(plt_index), got_plt_addr);
 
     if (plt_index < elf.plt.count()) {
         // We reused a free entry, so we're already done!
@@ -2216,7 +2216,7 @@ const Symbol = struct {
         _,
 
         fn index(li: LocalIndex) Index {
-            return @fromBackingInt(@intCast(@backingInt(li)));
+            return @fromBackingInt(@backingInt(li));
         }
     };
 
@@ -2238,13 +2238,13 @@ const Symbol = struct {
             global: String(.strtab),
         } {
             return switch (s.kind) {
-                .local => .{ .local = @fromBackingInt(@intCast(s.raw)) },
-                .global => .{ .global = @fromBackingInt(@intCast(s.raw)) },
+                .local => .{ .local = @fromBackingInt(s.raw) },
+                .global => .{ .global = @fromBackingInt(s.raw) },
             };
         }
 
         fn toTypeErased(s: Symbol.Id) link.File.SymbolId {
-            return @fromBackingInt(@intCast(@as(u32, @bitCast(s))));
+            return @fromBackingInt(@bitCast(s));
         }
         fn fromTypeErased(s: link.File.SymbolId) Symbol.Id {
             return @bitCast(@backingInt(s));
@@ -2586,7 +2586,7 @@ fn String(section: StringSection) type {
 }
 fn string(elf: *Elf, comptime section: StringSection, key: []const u8) Error!String(section) {
     const st: *StringTable = &@field(elf, @tagName(section));
-    return @fromBackingInt(@intCast(try st.get(elf, section.shndx(elf), key)));
+    return @fromBackingInt(try st.get(elf, section.shndx(elf), key));
 }
 
 const StringTable = struct {
@@ -2658,7 +2658,7 @@ const GotIndex = enum(u32) {
     _,
 
     pub fn wrap(i: ?u32) GotIndex {
-        const gi: GotIndex = @fromBackingInt(@intCast(i orelse return .none));
+        const gi: GotIndex = @fromBackingInt(i orelse return .none);
         assert(gi != .none);
         return gi;
     }
@@ -3799,10 +3799,10 @@ fn flushMovedNodeRelocs(
 }
 
 fn identClass(elf: *const Elf) std.elf.CLASS {
-    return @fromBackingInt(@intCast(elf.mf.memory_map.memory[std.elf.EI.CLASS]));
+    return @fromBackingInt(elf.mf.memory_map.memory[std.elf.EI.CLASS]);
 }
 fn identData(elf: *const Elf) std.elf.DATA {
-    return @fromBackingInt(@intCast(elf.mf.memory_map.memory[std.elf.EI.DATA]));
+    return @fromBackingInt(elf.mf.memory_map.memory[std.elf.EI.DATA]);
 }
 
 fn targetEndian(elf: *const Elf) std.lang.Endian {
@@ -3817,7 +3817,7 @@ fn targetLoad(elf: *const Elf, ptr: anytype) @typeInfo(@TypeOf(ptr)).pointer.chi
     return switch (@typeInfo(Child)) {
         else => @compileError(@typeName(Child)),
         .int => std.mem.toNative(Child, ptr.*, elf.targetEndian()),
-        .@"enum" => |@"enum"| @fromBackingInt(@intCast(elf.targetLoad(@as(*@"enum".tag_type, @ptrCast(ptr))))),
+        .@"enum" => |@"enum"| @fromBackingInt(elf.targetLoad(@as(*@"enum".tag_type, @ptrCast(ptr)))),
         .@"struct" => |@"struct"| @bitCast(
             elf.targetLoad(@as(*@"struct".backing_integer.?, @ptrCast(ptr))),
         ),
@@ -5404,7 +5404,7 @@ fn addSection(elf: *Elf, segment_ni: MappedFile.Node.Index, opts: struct {
                 },
             };
             assert(shndx < @backingInt(Section.Index.LORESERVE));
-            break :shndx .{ @fromBackingInt(@intCast(shndx)), @as(u64, elf.targetLoad(&ehdr.shentsize)) * @as(u64, shnum) };
+            break :shndx .{ @fromBackingInt(shndx), @as(u64, elf.targetLoad(&ehdr.shentsize)) * @as(u64, shnum) };
         },
     };
     try elf.ensureNodeSize(elf.ni.shdr, new_shdr_size);
@@ -6395,7 +6395,7 @@ pub fn idle(elf: *Elf, tid: Zcu.PerThread.Id) link.Error!bool {
             break :task;
         };
         if (elf.input_section_pending_index < elf.input_sections.items.len) {
-            const isi: InputSection.Index = @fromBackingInt(@intCast(elf.input_section_pending_index));
+            const isi: InputSection.Index = @fromBackingInt(elf.input_section_pending_index);
             elf.input_section_pending_index += 1;
             const sub_prog_node = elf.idleProgNode(tid, elf.input_prog_node, elf.getNode(isi.node(elf)));
             defer sub_prog_node.end();
@@ -6704,7 +6704,7 @@ fn flushMoved(elf: *Elf, ni: MappedFile.Node.Index) std.mem.Allocator.Error!void
             // Update local symbols
             const ii = isi.input(elf);
             var lsi, const end_lsi = ii.localSymbolRange(elf);
-            while (lsi != end_lsi) : (lsi = @fromBackingInt(@intCast(@backingInt(lsi) + 1))) {
+            while (lsi != end_lsi) : (lsi = @fromBackingInt(@backingInt(lsi) + 1)) {
                 if (lsi.index().ptr(elf).node != ni) continue;
                 const visibility: std.elf.STV = switch (elf.symPtr(lsi.index())) {
                     inline else => |sym| elf.targetLoad(&sym.other).visibility,

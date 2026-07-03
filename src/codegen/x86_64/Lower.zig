@@ -427,7 +427,7 @@ fn encode(lower: *Lower, prefix: Prefix, mnemonic: Mnemonic, ops: []const Operan
 
 const inst_tags_len = @typeInfo(Mir.Inst.Tag).@"enum".field_names.len;
 const inst_fixes_len = @typeInfo(Mir.Inst.Fixes).@"enum".field_names.len;
-/// Lookup table, indexed by `@intFromEnum(inst.tag) * inst_fixes_len + @intFromEnum(fixes)`.
+/// Lookup table, indexed by `@backingInt(inst.tag) * inst_fixes_len + @backingInt(fixes)`.
 /// The value is the resulting `Mnemonic`, or `null` if the combination is not valid.
 const mnemonic_table: [inst_tags_len * inst_fixes_len]?Mnemonic = table: {
     @setEvalBranchQuota(80_000);

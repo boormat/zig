@@ -76,7 +76,7 @@ const spirv_extra_features: []const Feature = blk: {
             .zig_name = name,
             .desc = "Enable " ++ name ++ " capability",
             .deps = &struct {
-                const extensions = spirv_spec.Capability.dependencies(@fromBackingInt(@intCast(value)));
+                const extensions = spirv_spec.Capability.dependencies(@fromBackingInt(value));
                 const deps: [extensions.len][]const u8 = inner: {
                     var out: [extensions.len][]const u8 = undefined;
                     for (extensions, 0..) |ext, i| out[i] = @tagName(ext);
@@ -2442,7 +2442,7 @@ fn processOneTargetInner(io: Io, job: Job) !void {
     for (all_features.items) |feature| {
         if (feature.llvm_name) |llvm_name| {
             try w.print(
-                \\    result[@intFromEnum(Feature.{f})] = .{{
+                \\    result[@backingInt(Feature.{f})] = .{{
                 \\        .llvm_name = "{f}",
                 \\        .description = "{f}",
                 \\        .dependencies = featureSet(&[_]Feature{{
@@ -2455,7 +2455,7 @@ fn processOneTargetInner(io: Io, job: Job) !void {
             );
         } else {
             try w.print(
-                \\    result[@intFromEnum(Feature.{f})] = .{{
+                \\    result[@backingInt(Feature.{f})] = .{{
                 \\        .llvm_name = null,
                 \\        .description = "{f}",
                 \\        .dependencies = featureSet(&[_]Feature{{

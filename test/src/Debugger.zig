@@ -509,9 +509,9 @@ pub fn addTestsForTarget(db: *Debugger, target: *const Target) void {
                 \\    const Two = enum(i32) { first, second, _ };
                 \\    const Three = enum { first, second, third };
                 \\
-                \\    zero: Zero = @enumFromInt(13),
+                \\    zero: Zero = @fromBackingInt(13),
                 \\    one: One = .first,
-                \\    two: Two = @enumFromInt(-1234),
+                \\    two: Two = @fromBackingInt(-1234),
                 \\    three: Three = .second,
                 \\};
                 \\fn testEnums(enums: Enums) void {
@@ -549,9 +549,9 @@ pub fn addTestsForTarget(db: *Debugger, target: *const Target) void {
             \\}
             \\(lldb) frame variable --show-all-children --show-types -- enums
             \\(root.enums.Enums) enums = {
-            \\  (root.enums.Enums.Zero) .zero = @enumFromInt(13)
+            \\  (root.enums.Enums.Zero) .zero = @fromBackingInt(13)
             \\  (root.enums.Enums.One) .one = .first
-            \\  (root.enums.Enums.Two) .two = @enumFromInt(-1234)
+            \\  (root.enums.Enums.Two) .two = @fromBackingInt(-1234)
             \\  (root.enums.Enums.Three) .three = .second
             \\}
             \\(lldb) breakpoint delete --force 1

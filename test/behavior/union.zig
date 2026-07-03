@@ -710,7 +710,7 @@ test "union with only 1 field casted to its enum type which has enum value speci
     try expect(@backingInt(t) == 33);
 }
 
-test "@intFromEnum works on unions" {
+test "@backingInt works on unions" {
     if (builtin.zig_backend == .stage2_arm) return error.SkipZigTest; // TODO
     if (builtin.zig_backend == .stage2_sparc64) return error.SkipZigTest; // TODO
     if (builtin.zig_backend == .stage2_spirv) return error.SkipZigTest;

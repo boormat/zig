@@ -976,12 +976,12 @@ pub const CObject = struct {
 
                 try bc.checkMagic("DIAG");
                 while (try bc.next()) |item| switch (item) {
-                    .start_block => |block| switch (@as(BlockId, @fromBackingInt(@intCast(block.id)))) {
+                    .start_block => |block| switch (@as(BlockId, @fromBackingInt(block.id))) {
                         .Meta => if (stack.items.len > 0) try bc.skipBlock(block),
                         .Diag => try stack.append(gpa, .{}),
                         _ => try bc.skipBlock(block),
                     },
-                    .record => |record| switch (@as(RecordId, @fromBackingInt(@intCast(record.id)))) {
+                    .record => |record| switch (@as(RecordId, @fromBackingInt(record.id))) {
                         .Version => if (record.operands[0] != 2) return error.InvalidVersion,
                         .DiagInfo => {
                             const top = &stack.items[stack.items.len - 1];
@@ -1027,7 +1027,7 @@ pub const CObject = struct {
                         .FixIt => {},
                         _ => {},
                     },
-                    .end_block => |block| switch (@as(BlockId, @fromBackingInt(@intCast(block.id)))) {
+                    .end_block => |block| switch (@as(BlockId, @fromBackingInt(block.id))) {
                         .Meta => {},
                         .Diag => {
                             try stack.items[stack.items.len - 2].sub_diags.ensureUnusedCapacity(gpa, 1);

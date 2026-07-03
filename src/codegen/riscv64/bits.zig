@@ -193,9 +193,9 @@ pub const Register = enum(u8) {
     pub fn id(reg: Register) std.math.IntFittingRange(0, @typeInfo(Register).@"enum".field_names.len) {
         const base = switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.zero) ... @intFromEnum(Register.x31) => @intFromEnum(Register.zero),
-            @intFromEnum(Register.ft0)  ... @intFromEnum(Register.f31) => @intFromEnum(Register.ft0),
-            @intFromEnum(Register.v0)   ... @intFromEnum(Register.v31) => @intFromEnum(Register.v0),
+            @backingInt(Register.zero) ... @backingInt(Register.x31) => @backingInt(Register.zero),
+            @backingInt(Register.ft0)  ... @backingInt(Register.f31) => @backingInt(Register.ft0),
+            @backingInt(Register.v0)   ... @backingInt(Register.v31) => @backingInt(Register.v0),
             else => unreachable,
             // zig fmt: on
         };
@@ -214,9 +214,9 @@ pub const Register = enum(u8) {
     pub fn bitSize(reg: Register, zcu: *const Zcu) u32 {
         return switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.zero) ... @intFromEnum(Register.x31) => 64,
-            @intFromEnum(Register.ft0)  ... @intFromEnum(Register.f31) => if (zcu.getTarget().cpu.has(.riscv, .d)) 64 else 32,
-            @intFromEnum(Register.v0)   ... @intFromEnum(Register.v31) => 256, // TODO: look at suggestVectorSize
+            @backingInt(Register.zero) ... @backingInt(Register.x31) => 64,
+            @backingInt(Register.ft0)  ... @backingInt(Register.f31) => if (zcu.getTarget().cpu.has(.riscv, .d)) 64 else 32,
+            @backingInt(Register.v0)   ... @backingInt(Register.v31) => 256, // TODO: look at suggestVectorSize
             else => unreachable,
             // zig fmt: on
         };
@@ -225,9 +225,9 @@ pub const Register = enum(u8) {
     pub fn class(reg: Register) abi.RegisterClass {
         return switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.zero) ... @intFromEnum(Register.x31) => .int,
-            @intFromEnum(Register.ft0)  ... @intFromEnum(Register.f31) => .float,
-            @intFromEnum(Register.v0)   ... @intFromEnum(Register.v31) => .vector,
+            @backingInt(Register.zero) ... @backingInt(Register.x31) => .int,
+            @backingInt(Register.ft0)  ... @backingInt(Register.f31) => .float,
+            @backingInt(Register.v0)   ... @backingInt(Register.v31) => .vector,
             else => unreachable,
             // zig fmt: on
         };

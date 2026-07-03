@@ -5081,7 +5081,7 @@ pub const Tag = enum(u8) {
         .config = .{
             .@"trailing.type_hash.?" = .@"payload.bits.captures_len == .reified",
             .@"trailing.captures.?" = .@"payload.bits.captures_len != .reified",
-            .@"trailing.captures.?.len" = .@"@intFromEnum(payload.bits.captures_len)",
+            .@"trailing.captures.?.len" = .@"@backingInt(payload.bits.captures_len)",
             .@"trailing.field_names.len" = .@"payload.fields_len",
             .@"trailing.field_types.len" = .@"payload.fields_len",
         },
@@ -5099,7 +5099,7 @@ pub const Tag = enum(u8) {
         .config = .{
             .@"trailing.type_hash.?" = .@"payload.bits.captures_len == .reified",
             .@"trailing.captures.?" = .@"payload.bits.captures_len != .reified",
-            .@"trailing.captures.?.len" = .@"@intFromEnum(payload.bits.captures_len)",
+            .@"trailing.captures.?.len" = .@"@backingInt(payload.bits.captures_len)",
             .@"trailing.field_names.len" = .@"payload.fields_len",
             .@"trailing.field_types.len" = .@"payload.fields_len",
             .@"trailing.field_defaults.len" = .@"payload.fields_len",
@@ -5116,7 +5116,7 @@ pub const Tag = enum(u8) {
         .config = .{
             .@"trailing.type_hash.?" = .@"payload.bits.captures_len == .reified",
             .@"trailing.captures.?" = .@"payload.bits.captures_len != .reified",
-            .@"trailing.captures.?.len" = .@"@intFromEnum(payload.bits.captures_len)",
+            .@"trailing.captures.?.len" = .@"@backingInt(payload.bits.captures_len)",
             .@"trailing.field_types.len" = .@"payload.fields_len",
         },
     };
@@ -5137,7 +5137,7 @@ pub const Tag = enum(u8) {
             .@"trailing.zir_index.?" = .@"payload.bits.captures_len != .generated_union_tag",
             .@"trailing.type_hash.?" = .@"payload.bits.captures_len == .reified",
             .@"trailing.captures.?" = .@"payload.bits.captures_len != .reified and payload.bits.captures_len != .generated_union_tag",
-            .@"trailing.captures.?.len" = .@"@intFromEnum(payload.bits.captures_len)",
+            .@"trailing.captures.?.len" = .@"@backingInt(payload.bits.captures_len)",
             .@"trailing.field_names.len" = .@"payload.fields_len",
             .@"trailing.field_values.len" = .@"payload.fields_len",
         },
@@ -5274,7 +5274,7 @@ pub const Tag = enum(u8) {
                 .@"trailing.zir_index.?" = .@"payload.bits.captures_len != .generated_union_tag",
                 .@"trailing.type_hash.?" = .@"payload.bits.captures_len == .reified",
                 .@"trailing.captures.?" = .@"payload.bits.captures_len != .reified and payload.bits.captures_len != .generated_union_tag",
-                .@"trailing.captures.?.len" = .@"@intFromEnum(payload.bits.captures_len)",
+                .@"trailing.captures.?.len" = .@"@backingInt(payload.bits.captures_len)",
                 .@"trailing.field_names.len" = .@"payload.fields_len",
             },
         },
@@ -5350,7 +5350,7 @@ pub const Tag = enum(u8) {
         .error_union_error = .{ .summary = .@"@as({.payload.ty%summary}, error.@{.payload.name%summary})", .payload = Error },
         .error_union_payload = .{ .summary = .@"@as({.payload.ty%summary}, {.payload.val%summary})", .payload = TypeValue },
         .enum_literal = .{ .summary = .@".@{.data%summary}", .data = NullTerminatedString },
-        .enum_tag = .{ .summary = .@"@as({.payload.ty%summary}, @enumFromInt({.payload.int%summary}))", .payload = EnumTag },
+        .enum_tag = .{ .summary = .@"@as({.payload.ty%summary}, @fromBackingInt({.payload.int%summary}))", .payload = EnumTag },
         .float_f16 = .{ .summary = .@"@as(f16, {.data%value})", .data = f16 },
         .float_f32 = .{ .summary = .@"@as(f32, {.data%value})", .data = f32 },
         .float_f64 = .{ .summary = .@"@as(f64, {.payload%value})", .payload = f64 },
@@ -5871,7 +5871,7 @@ pub const Alignment = enum(u6) {
         return @backingInt(a);
     }
 
-    /// This is just a glorified `@enumFromInt` but using it can help
+    /// This is just a glorified `@fromBackingInt` but using it can help
     /// document the intended conversion.
     /// The parameter uses a u32 for convenience at the callsite.
     pub fn fromLog2Units(a: u32) Alignment {

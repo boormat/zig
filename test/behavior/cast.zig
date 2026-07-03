@@ -438,9 +438,9 @@ test "*usize to *void" {
     v.* = {};
 }
 
-test "@enumFromInt passed a comptime_int to an enum with one item" {
+test "@fromBackingInt passed a comptime_int to an enum with one item" {
     const E = enum { A };
-    const x = @as(E, @fromBackingInt(@intCast(0)));
+    const x = @as(E, @fromBackingInt(0));
     try expect(x == E.A);
 }
 
@@ -2715,7 +2715,7 @@ test "cast builtins can wrap result in optional" {
     const S = struct {
         const MyEnum = enum(u32) { _ };
         fn a() ?MyEnum {
-            return @fromBackingInt(@intCast(123));
+            return @fromBackingInt(123);
         }
         fn b() ?u32 {
             return @intFromFloat(42.50);
@@ -2753,7 +2753,7 @@ test "cast builtins can wrap result in error union" {
         const MyEnum = enum(u32) { _ };
         const E = error{ImpossibleError};
         fn a() E!MyEnum {
-            return @fromBackingInt(@intCast(123));
+            return @fromBackingInt(123);
         }
         fn b() E!u32 {
             return @intFromFloat(42.50);
@@ -2791,7 +2791,7 @@ test "cast builtins can wrap result in error union and optional" {
         const MyEnum = enum(u32) { _ };
         const E = error{ImpossibleError};
         fn a() E!?MyEnum {
-            return @fromBackingInt(@intCast(123));
+            return @fromBackingInt(123);
         }
         fn b() E!?u32 {
             return @intFromFloat(42.50);

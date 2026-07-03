@@ -626,7 +626,7 @@ test "non-exhaustive enum" {
                 .b => true,
                 _ => false,
             });
-            e = @as(E, @fromBackingInt(@intCast(12)));
+            e = @as(E, @fromBackingInt(12));
             try expect(switch (e) {
                 .a => false,
                 .b => false,
@@ -645,9 +645,9 @@ test "non-exhaustive enum" {
             });
 
             try expect(@typeInfo(E).@"enum".field_names.len == 2);
-            e = @as(E, @fromBackingInt(@intCast(12)));
+            e = @as(E, @fromBackingInt(12));
             try expect(@backingInt(e) == 12);
-            e = @as(E, @fromBackingInt(@intCast(y)));
+            e = @as(E, @fromBackingInt(y));
             try expect(@backingInt(e) == 52);
             try expect(@typeInfo(E).@"enum".mode == .nonexhaustive);
         }
@@ -661,7 +661,7 @@ test "empty non-exhaustive enum" {
         const E = enum(u8) { _ };
 
         fn doTheTest(y: u8) !void {
-            var e: E = @fromBackingInt(@intCast(y));
+            var e: E = @fromBackingInt(y);
             _ = &e;
             try expect(switch (e) {
                 _ => true,
@@ -688,7 +688,7 @@ test "single field non-exhaustive enum" {
                 .a => true,
                 _ => false,
             });
-            e = @as(E, @fromBackingInt(@intCast(12)));
+            e = @as(E, @fromBackingInt(12));
             try expect(switch (e) {
                 .a => false,
                 _ => true,
@@ -704,7 +704,7 @@ test "single field non-exhaustive enum" {
                 else => false,
             });
 
-            try expect(@backingInt(@as(E, @fromBackingInt(@intCast(y)))) == y);
+            try expect(@backingInt(@as(E, @fromBackingInt(y))) == y);
             try expect(@typeInfo(E).@"enum".field_names.len == 1);
             try expect(@typeInfo(E).@"enum".field_values.len == 1);
             try expect(@typeInfo(E).@"enum".mode == .nonexhaustive);
@@ -737,8 +737,8 @@ const MultipleChoice2 = enum(u32) {
 };
 
 test "cast integer literal to enum" {
-    try expect(@as(MultipleChoice2, @fromBackingInt(@intCast(0))) == MultipleChoice2.Unspecified1);
-    try expect(@as(MultipleChoice2, @fromBackingInt(@intCast(40))) == MultipleChoice2.B);
+    try expect(@as(MultipleChoice2, @fromBackingInt(0)) == MultipleChoice2.Unspecified1);
+    try expect(@as(MultipleChoice2, @fromBackingInt(40)) == MultipleChoice2.B);
 }
 
 test "enum with specified and unspecified tag values" {
@@ -818,7 +818,7 @@ test "enum with one member and custom tag type" {
     try expect(@backingInt(E2.One) == 2);
 }
 
-test "enum with one member and u1 tag type @intFromEnum" {
+test "enum with one member and u1 tag type @backingInt" {
     const Enum = enum(u1) {
         Test,
     };
@@ -1069,7 +1069,7 @@ test "tag name with large enum values" {
     try expect(mem.eql(u8, @tagName(kdf), "aes_kdf"));
     var argon2d_value: u128 = undefined;
     argon2d_value = @backingInt(Kdf.argon2d);
-    kdf = @fromBackingInt(@intCast(argon2d_value));
+    kdf = @fromBackingInt(argon2d_value);
     try expect(mem.eql(u8, @tagName(kdf), "argon2d"));
     kdf = .argon2id;
     try expect(mem.eql(u8, @tagName(kdf), "argon2id"));
@@ -1355,7 +1355,7 @@ test "enum tag from a local variable" {
             return enum(Inner) { _ };
         }
     };
-    const i = @as(S.Int(u32), @fromBackingInt(@intCast(0)));
+    const i = @as(S.Int(u32), @fromBackingInt(0));
     try std.testing.expect(@backingInt(i) == 0);
 }
 
@@ -1366,10 +1366,10 @@ test "auto-numbered enum with signed tag type" {
 
     try std.testing.expectEqual(@as(i32, 0), @backingInt(E.a));
     try std.testing.expectEqual(@as(i32, 1), @backingInt(E.b));
-    try std.testing.expectEqual(E.a, @as(E, @fromBackingInt(@intCast(0))));
-    try std.testing.expectEqual(E.b, @as(E, @fromBackingInt(@intCast(1))));
-    try std.testing.expectEqual(E.a, @as(E, @fromBackingInt(@intCast(@as(i32, 0)))));
-    try std.testing.expectEqual(E.b, @as(E, @fromBackingInt(@intCast(@as(i32, 1)))));
+    try std.testing.expectEqual(E.a, @as(E, @fromBackingInt(0)));
+    try std.testing.expectEqual(E.b, @as(E, @fromBackingInt(1)));
+    try std.testing.expectEqual(E.a, @as(E, @fromBackingInt(@as(i32, 0))));
+    try std.testing.expectEqual(E.b, @as(E, @fromBackingInt(@as(i32, 1))));
     try std.testing.expectEqual(E.a, @as(E, @fromBackingInt(@intCast(@as(u32, 0)))));
     try std.testing.expectEqual(E.b, @as(E, @fromBackingInt(@intCast(@as(u32, 1)))));
     try std.testing.expectEqualStrings("a", @tagName(E.a));
@@ -1398,8 +1398,8 @@ test "matching captures causes enum equivalence" {
     comptime assert(S.Nonexhaustive(u16) == S.Nonexhaustive(i16));
     comptime assert(S.Nonexhaustive(u8) != S.Nonexhaustive(u16));
 
-    const a: S.Nonexhaustive(u8) = @fromBackingInt(@intCast(123));
-    const b: S.Nonexhaustive(i8) = @fromBackingInt(@intCast(123));
+    const a: S.Nonexhaustive(u8) = @fromBackingInt(123);
+    const b: S.Nonexhaustive(i8) = @fromBackingInt(123);
     comptime assert(@TypeOf(a) == @TypeOf(b));
     try expect(@backingInt(a) == @backingInt(b));
 }
@@ -1446,9 +1446,9 @@ test "large enum field values" {
     }
 }
 
-test "comptime @enumFromInt with signed arithmetic" {
+test "comptime @fromBackingInt with signed arithmetic" {
     const E = enum(i8) { foo = -1, bar = 0 };
-    const x: E = @fromBackingInt(@intCast(@as(i8, -1) * 0));
+    const x: E = @fromBackingInt(@as(i8, -1) * 0);
     comptime assert(x == .bar);
     comptime assert(@backingInt(x) == 0);
 }

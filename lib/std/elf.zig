@@ -290,178 +290,178 @@ pub const VER_FLG_BASE = 1;
 /// Weak version identifier
 pub const VER_FLG_WEAK = 2;
 
-/// Deprecated, use `@intFromEnum(std.elf.PT.NULL)`
+/// Deprecated, use `@backingInt(std.elf.PT.NULL)`
 pub const PT_NULL = @backingInt(std.elf.PT.NULL);
-/// Deprecated, use `@intFromEnum(std.elf.PT.LOAD)`
+/// Deprecated, use `@backingInt(std.elf.PT.LOAD)`
 pub const PT_LOAD = @backingInt(std.elf.PT.LOAD);
-/// Deprecated, use `@intFromEnum(std.elf.PT.DYNAMIC)`
+/// Deprecated, use `@backingInt(std.elf.PT.DYNAMIC)`
 pub const PT_DYNAMIC = @backingInt(std.elf.PT.DYNAMIC);
-/// Deprecated, use `@intFromEnum(std.elf.PT.INTERP)`
+/// Deprecated, use `@backingInt(std.elf.PT.INTERP)`
 pub const PT_INTERP = @backingInt(std.elf.PT.INTERP);
-/// Deprecated, use `@intFromEnum(std.elf.PT.NOTE)`
+/// Deprecated, use `@backingInt(std.elf.PT.NOTE)`
 pub const PT_NOTE = @backingInt(std.elf.PT.NOTE);
-/// Deprecated, use `@intFromEnum(std.elf.PT.SHLIB)`
+/// Deprecated, use `@backingInt(std.elf.PT.SHLIB)`
 pub const PT_SHLIB = @backingInt(std.elf.PT.SHLIB);
-/// Deprecated, use `@intFromEnum(std.elf.PT.PHDR)`
+/// Deprecated, use `@backingInt(std.elf.PT.PHDR)`
 pub const PT_PHDR = @backingInt(std.elf.PT.PHDR);
-/// Deprecated, use `@intFromEnum(std.elf.PT.TLS)`
+/// Deprecated, use `@backingInt(std.elf.PT.TLS)`
 pub const PT_TLS = @backingInt(std.elf.PT.TLS);
 /// Deprecated, use `std.elf.PT.NUM`.
 pub const PT_NUM = PT.NUM;
-/// Deprecated, use `@intFromEnum(std.elf.PT.LOOS)`
+/// Deprecated, use `@backingInt(std.elf.PT.LOOS)`
 pub const PT_LOOS = @backingInt(std.elf.PT.LOOS);
-/// Deprecated, use `@intFromEnum(std.elf.PT.GNU_EH_FRAME)`
+/// Deprecated, use `@backingInt(std.elf.PT.GNU_EH_FRAME)`
 pub const PT_GNU_EH_FRAME = @backingInt(std.elf.PT.GNU_EH_FRAME);
-/// Deprecated, use `@intFromEnum(std.elf.PT.GNU_STACK)`
+/// Deprecated, use `@backingInt(std.elf.PT.GNU_STACK)`
 pub const PT_GNU_STACK = @backingInt(std.elf.PT.GNU_STACK);
-/// Deprecated, use `@intFromEnum(std.elf.PT.GNU_RELRO)`
+/// Deprecated, use `@backingInt(std.elf.PT.GNU_RELRO)`
 pub const PT_GNU_RELRO = @backingInt(std.elf.PT.GNU_RELRO);
-/// Deprecated, use `@intFromEnum(std.elf.PT.LOSUNW)`
+/// Deprecated, use `@backingInt(std.elf.PT.LOSUNW)`
 pub const PT_LOSUNW = @backingInt(std.elf.PT.LOSUNW);
-/// Deprecated, use `@intFromEnum(std.elf.PT.SUNWBSS)`
+/// Deprecated, use `@backingInt(std.elf.PT.SUNWBSS)`
 pub const PT_SUNWBSS = @backingInt(std.elf.PT.SUNWBSS);
-/// Deprecated, use `@intFromEnum(std.elf.PT.SUNWSTACK)`
+/// Deprecated, use `@backingInt(std.elf.PT.SUNWSTACK)`
 pub const PT_SUNWSTACK = @backingInt(std.elf.PT.SUNWSTACK);
-/// Deprecated, use `@intFromEnum(std.elf.PT.HISUNW)`
+/// Deprecated, use `@backingInt(std.elf.PT.HISUNW)`
 pub const PT_HISUNW = @backingInt(std.elf.PT.HISUNW);
-/// Deprecated, use `@intFromEnum(std.elf.PT.HIOS)`
+/// Deprecated, use `@backingInt(std.elf.PT.HIOS)`
 pub const PT_HIOS = @backingInt(std.elf.PT.HIOS);
-/// Deprecated, use `@intFromEnum(std.elf.PT.LOPROC)`
+/// Deprecated, use `@backingInt(std.elf.PT.LOPROC)`
 pub const PT_LOPROC = @backingInt(std.elf.PT.LOPROC);
-/// Deprecated, use `@intFromEnum(std.elf.PT.HIPROC)`
+/// Deprecated, use `@backingInt(std.elf.PT.HIPROC)`
 pub const PT_HIPROC = @backingInt(std.elf.PT.HIPROC);
 
 pub const PN_XNUM = 0xffff;
 
-/// Deprecated, use `@intFromEnum(std.elf.SHT.NULL)`
+/// Deprecated, use `@backingInt(std.elf.SHT.NULL)`
 pub const SHT_NULL = @backingInt(std.elf.SHT.NULL);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.PROGBITS)`
+/// Deprecated, use `@backingInt(std.elf.SHT.PROGBITS)`
 pub const SHT_PROGBITS = @backingInt(std.elf.SHT.PROGBITS);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.SYMTAB)`
+/// Deprecated, use `@backingInt(std.elf.SHT.SYMTAB)`
 pub const SHT_SYMTAB = @backingInt(std.elf.SHT.SYMTAB);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.STRTAB)`
+/// Deprecated, use `@backingInt(std.elf.SHT.STRTAB)`
 pub const SHT_STRTAB = @backingInt(std.elf.SHT.STRTAB);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.RELA)`
+/// Deprecated, use `@backingInt(std.elf.SHT.RELA)`
 pub const SHT_RELA = @backingInt(std.elf.SHT.RELA);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.HASH)`
+/// Deprecated, use `@backingInt(std.elf.SHT.HASH)`
 pub const SHT_HASH = @backingInt(std.elf.SHT.HASH);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.DYNAMIC)`
+/// Deprecated, use `@backingInt(std.elf.SHT.DYNAMIC)`
 pub const SHT_DYNAMIC = @backingInt(std.elf.SHT.DYNAMIC);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.NOTE)`
+/// Deprecated, use `@backingInt(std.elf.SHT.NOTE)`
 pub const SHT_NOTE = @backingInt(std.elf.SHT.NOTE);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.NOBITS)`
+/// Deprecated, use `@backingInt(std.elf.SHT.NOBITS)`
 pub const SHT_NOBITS = @backingInt(std.elf.SHT.NOBITS);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.REL)`
+/// Deprecated, use `@backingInt(std.elf.SHT.REL)`
 pub const SHT_REL = @backingInt(std.elf.SHT.REL);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.SHLIB)`
+/// Deprecated, use `@backingInt(std.elf.SHT.SHLIB)`
 pub const SHT_SHLIB = @backingInt(std.elf.SHT.SHLIB);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.DYNSYM)`
+/// Deprecated, use `@backingInt(std.elf.SHT.DYNSYM)`
 pub const SHT_DYNSYM = @backingInt(std.elf.SHT.DYNSYM);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.INIT_ARRAY)`
+/// Deprecated, use `@backingInt(std.elf.SHT.INIT_ARRAY)`
 pub const SHT_INIT_ARRAY = @backingInt(std.elf.SHT.INIT_ARRAY);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.FINI_ARRAY)`
+/// Deprecated, use `@backingInt(std.elf.SHT.FINI_ARRAY)`
 pub const SHT_FINI_ARRAY = @backingInt(std.elf.SHT.FINI_ARRAY);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.PREINIT_ARRAY)`
+/// Deprecated, use `@backingInt(std.elf.SHT.PREINIT_ARRAY)`
 pub const SHT_PREINIT_ARRAY = @backingInt(std.elf.SHT.PREINIT_ARRAY);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.GROUP)`
+/// Deprecated, use `@backingInt(std.elf.SHT.GROUP)`
 pub const SHT_GROUP = @backingInt(std.elf.SHT.GROUP);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.SYMTAB_SHNDX)`
+/// Deprecated, use `@backingInt(std.elf.SHT.SYMTAB_SHNDX)`
 pub const SHT_SYMTAB_SHNDX = @backingInt(std.elf.SHT.SYMTAB_SHNDX);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.RELR)`
+/// Deprecated, use `@backingInt(std.elf.SHT.RELR)`
 pub const SHT_RELR = @backingInt(std.elf.SHT.RELR);
 /// Deprecated, use `std.elf.SHT.NUM`.
 pub const SHT_NUM = SHT.NUM;
-/// Deprecated, use `@intFromEnum(std.elf.SHT.LOOS)`
+/// Deprecated, use `@backingInt(std.elf.SHT.LOOS)`
 pub const SHT_LOOS = @backingInt(std.elf.SHT.LOOS);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.LLVM_ADDRSIG)`
+/// Deprecated, use `@backingInt(std.elf.SHT.LLVM_ADDRSIG)`
 pub const SHT_LLVM_ADDRSIG = @backingInt(std.elf.SHT.LLVM_ADDRSIG);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.GNU_HASH)`
+/// Deprecated, use `@backingInt(std.elf.SHT.GNU_HASH)`
 pub const SHT_GNU_HASH = @backingInt(std.elf.SHT.GNU_HASH);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.GNU_VERDEF)`
+/// Deprecated, use `@backingInt(std.elf.SHT.GNU_VERDEF)`
 pub const SHT_GNU_VERDEF = @backingInt(std.elf.SHT.GNU_VERDEF);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.GNU_VERNEED)`
+/// Deprecated, use `@backingInt(std.elf.SHT.GNU_VERNEED)`
 pub const SHT_GNU_VERNEED = @backingInt(std.elf.SHT.GNU_VERNEED);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.GNU_VERSYM)`
+/// Deprecated, use `@backingInt(std.elf.SHT.GNU_VERSYM)`
 pub const SHT_GNU_VERSYM = @backingInt(std.elf.SHT.GNU_VERSYM);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.HIOS)`
+/// Deprecated, use `@backingInt(std.elf.SHT.HIOS)`
 pub const SHT_HIOS = @backingInt(std.elf.SHT.HIOS);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.LOPROC)`
+/// Deprecated, use `@backingInt(std.elf.SHT.LOPROC)`
 pub const SHT_LOPROC = @backingInt(std.elf.SHT.LOPROC);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.X86_64_UNWIND)`
+/// Deprecated, use `@backingInt(std.elf.SHT.X86_64_UNWIND)`
 pub const SHT_X86_64_UNWIND = @backingInt(std.elf.SHT.X86_64_UNWIND);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.HIPROC)`
+/// Deprecated, use `@backingInt(std.elf.SHT.HIPROC)`
 pub const SHT_HIPROC = @backingInt(std.elf.SHT.HIPROC);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.LOUSER)`
+/// Deprecated, use `@backingInt(std.elf.SHT.LOUSER)`
 pub const SHT_LOUSER = @backingInt(std.elf.SHT.LOUSER);
-/// Deprecated, use `@intFromEnum(std.elf.SHT.HIUSER)`
+/// Deprecated, use `@backingInt(std.elf.SHT.HIUSER)`
 pub const SHT_HIUSER = @backingInt(std.elf.SHT.HIUSER);
 
 // Note type for .note.gnu.build_id
 pub const NT_GNU_BUILD_ID = 3;
 
-/// Deprecated, use `@intFromEnum(std.elf.STB.LOCAL)`
+/// Deprecated, use `@backingInt(std.elf.STB.LOCAL)`
 pub const STB_LOCAL = @backingInt(STB.LOCAL);
-/// Deprecated, use `@intFromEnum(std.elf.STB.GLOBAL)`
+/// Deprecated, use `@backingInt(std.elf.STB.GLOBAL)`
 pub const STB_GLOBAL = @backingInt(STB.GLOBAL);
-/// Deprecated, use `@intFromEnum(std.elf.STB.WEAK)`
+/// Deprecated, use `@backingInt(std.elf.STB.WEAK)`
 pub const STB_WEAK = @backingInt(STB.WEAK);
 /// Deprecated, use `std.elf.STB.NUM`
 pub const STB_NUM = STB.NUM;
-/// Deprecated, use `@intFromEnum(std.elf.STB.LOOS)`
+/// Deprecated, use `@backingInt(std.elf.STB.LOOS)`
 pub const STB_LOOS = @backingInt(STB.LOOS);
-/// Deprecated, use `@intFromEnum(std.elf.STB.GNU_UNIQUE)`
+/// Deprecated, use `@backingInt(std.elf.STB.GNU_UNIQUE)`
 pub const STB_GNU_UNIQUE = @backingInt(STB.GNU_UNIQUE);
-/// Deprecated, use `@intFromEnum(std.elf.STB.HIOS)`
+/// Deprecated, use `@backingInt(std.elf.STB.HIOS)`
 pub const STB_HIOS = @backingInt(STB.HIOS);
-/// Deprecated, use `@intFromEnum(std.elf.STB.LOPROC)`
+/// Deprecated, use `@backingInt(std.elf.STB.LOPROC)`
 pub const STB_LOPROC = @backingInt(STB.LOPROC);
-/// Deprecated, use `@intFromEnum(std.elf.STB.HIPROC)`
+/// Deprecated, use `@backingInt(std.elf.STB.HIPROC)`
 pub const STB_HIPROC = @backingInt(STB.HIPROC);
 
-/// Deprecated, use `@intFromEnum(std.elf.STB.MIPS_SPLIT_COMMON)`
+/// Deprecated, use `@backingInt(std.elf.STB.MIPS_SPLIT_COMMON)`
 pub const STB_MIPS_SPLIT_COMMON = @backingInt(STB.MIBS_SPLIT_COMMON);
 
-/// Deprecated, use `@intFromEnum(std.elf.STT.NOTYPE)`
+/// Deprecated, use `@backingInt(std.elf.STT.NOTYPE)`
 pub const STT_NOTYPE = @backingInt(STT.NOTYPE);
-/// Deprecated, use `@intFromEnum(std.elf.STT.OBJECT)`
+/// Deprecated, use `@backingInt(std.elf.STT.OBJECT)`
 pub const STT_OBJECT = @backingInt(STT.OBJECT);
-/// Deprecated, use `@intFromEnum(std.elf.STT.FUNC)`
+/// Deprecated, use `@backingInt(std.elf.STT.FUNC)`
 pub const STT_FUNC = @backingInt(STT.FUNC);
-/// Deprecated, use `@intFromEnum(std.elf.STT.SECTION)`
+/// Deprecated, use `@backingInt(std.elf.STT.SECTION)`
 pub const STT_SECTION = @backingInt(STT.SECTION);
-/// Deprecated, use `@intFromEnum(std.elf.STT.FILE)`
+/// Deprecated, use `@backingInt(std.elf.STT.FILE)`
 pub const STT_FILE = @backingInt(STT.FILE);
-/// Deprecated, use `@intFromEnum(std.elf.STT.COMMON)`
+/// Deprecated, use `@backingInt(std.elf.STT.COMMON)`
 pub const STT_COMMON = @backingInt(STT.COMMON);
-/// Deprecated, use `@intFromEnum(std.elf.STT.TLS)`
+/// Deprecated, use `@backingInt(std.elf.STT.TLS)`
 pub const STT_TLS = @backingInt(STT.TLS);
 /// Deprecated, use `std.elf.STT.NUM`
 pub const STT_NUM = STT.NUM;
-/// Deprecated, use `@intFromEnum(std.elf.STT.LOOS)`
+/// Deprecated, use `@backingInt(std.elf.STT.LOOS)`
 pub const STT_LOOS = @backingInt(STT.LOOS);
-/// Deprecated, use `@intFromEnum(std.elf.STT.GNU_IFUNC)`
+/// Deprecated, use `@backingInt(std.elf.STT.GNU_IFUNC)`
 pub const STT_GNU_IFUNC = @backingInt(STT.GNU_IFUNC);
-/// Deprecated, use `@intFromEnum(std.elf.STT.HIOS)`
+/// Deprecated, use `@backingInt(std.elf.STT.HIOS)`
 pub const STT_HIOS = @backingInt(STT.HIOS);
-/// Deprecated, use `@intFromEnum(std.elf.STT.LOPROC)`
+/// Deprecated, use `@backingInt(std.elf.STT.LOPROC)`
 pub const STT_LOPROC = @backingInt(STT.LOPROC);
-/// Deprecated, use `@intFromEnum(std.elf.STT.HIPROC)`
+/// Deprecated, use `@backingInt(std.elf.STT.HIPROC)`
 pub const STT_HIPROC = @backingInt(STT.HIPROC);
 
-/// Deprecated, use `@intFromEnum(std.elf.STT.SPARC_REGISTER)`
+/// Deprecated, use `@backingInt(std.elf.STT.SPARC_REGISTER)`
 pub const STT_SPARC_REGISTER = @backingInt(STT.SPARC_REGISTER);
 
-/// Deprecated, use `@intFromEnum(std.elf.STT.PARISC_MILLICODE)`
+/// Deprecated, use `@backingInt(std.elf.STT.PARISC_MILLICODE)`
 pub const STT_PARISC_MILLICODE = @backingInt(STT.PARISC_MILLICODE);
 
-/// Deprecated, use `@intFromEnum(std.elf.STT.HP_OPAQUE)`
+/// Deprecated, use `@backingInt(std.elf.STT.HP_OPAQUE)`
 pub const STT_HP_OPAQUE = @backingInt(STT.HP_OPAQUE);
-/// Deprecated, use `@intFromEnum(std.elf.STT.HP_STUB)`
+/// Deprecated, use `@backingInt(std.elf.STT.HP_STUB)`
 pub const STT_HP_STUB = @backingInt(STT.HP_STUB);
 
-/// Deprecated, use `@intFromEnum(std.elf.STT.ARM_TFUNC)`
+/// Deprecated, use `@backingInt(std.elf.STT.ARM_TFUNC)`
 pub const STT_ARM_TFUNC = @backingInt(STT.ARM_TFUNC);
-/// Deprecated, use `@intFromEnum(std.elf.STT.ARM_16BIT)`
+/// Deprecated, use `@backingInt(std.elf.STT.ARM_16BIT)`
 pub const STT_ARM_16BIT = @backingInt(STT.ARM_16BIT);
 
 pub const PT = enum(Word) {
@@ -814,7 +814,7 @@ pub const Header = struct {
     }
 
     pub fn init(hdr: anytype, endian: Endian) Header {
-        // Converting integers to exhaustive enums using `@enumFromInt` could cause a panic.
+        // Converting integers to exhaustive enums using `@fromBackingInt` could cause a panic.
         comptime assert(@typeInfo(OSABI).@"enum".mode == .nonexhaustive);
         return .{
             .is_64 = switch (@TypeOf(hdr)) {
@@ -1628,13 +1628,13 @@ pub const Ident = extern struct {
     }
 };
 
-/// Deprecated, use `@intFromEnum(std.elf.CLASS.NONE)`
+/// Deprecated, use `@backingInt(std.elf.CLASS.NONE)`
 pub const ELFCLASSNONE = @backingInt(CLASS.NONE);
-/// Deprecated, use `@intFromEnum(std.elf.CLASS.@"32")`
+/// Deprecated, use `@backingInt(std.elf.CLASS.@"32")`
 pub const ELFCLASS32 = @backingInt(CLASS.@"32");
-/// Deprecated, use `@intFromEnum(std.elf.CLASS.@"64")`
+/// Deprecated, use `@backingInt(std.elf.CLASS.@"64")`
 pub const ELFCLASS64 = @backingInt(CLASS.@"64");
-/// Deprecated, use `@intFromEnum(std.elf.CLASS.NUM)`
+/// Deprecated, use `@backingInt(std.elf.CLASS.NUM)`
 pub const ELFCLASSNUM = CLASS.NUM;
 pub const CLASS = enum(u8) {
     NONE = 0,
@@ -1653,13 +1653,13 @@ pub const CLASS = enum(u8) {
     }
 };
 
-/// Deprecated, use `@intFromEnum(std.elf.DATA.NONE)`
+/// Deprecated, use `@backingInt(std.elf.DATA.NONE)`
 pub const ELFDATANONE = @backingInt(DATA.NONE);
-/// Deprecated, use `@intFromEnum(std.elf.DATA.@"2LSB")`
+/// Deprecated, use `@backingInt(std.elf.DATA.@"2LSB")`
 pub const ELFDATA2LSB = @backingInt(DATA.@"2LSB");
-/// Deprecated, use `@intFromEnum(std.elf.DATA.@"2MSB")`
+/// Deprecated, use `@backingInt(std.elf.DATA.@"2MSB")`
 pub const ELFDATA2MSB = @backingInt(DATA.@"2MSB");
-/// Deprecated, use `@intFromEnum(std.elf.DATA.NUM)`
+/// Deprecated, use `@backingInt(std.elf.DATA.NUM)`
 pub const ELFDATANUM = DATA.NUM;
 pub const DATA = enum(u8) {
     NONE = 0,

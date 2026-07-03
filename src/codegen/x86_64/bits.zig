@@ -409,22 +409,22 @@ pub const Register = enum(u8) {
     pub fn class(reg: Register) Class {
         return switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.rax)  ... @intFromEnum(Register.r15)   => .general_purpose,
-            @intFromEnum(Register.eax)  ... @intFromEnum(Register.r15d)  => .general_purpose,
-            @intFromEnum(Register.ax)   ... @intFromEnum(Register.r15w)  => .general_purpose,
-            @intFromEnum(Register.al)   ... @intFromEnum(Register.r15b)  => .general_purpose,
-            @intFromEnum(Register.ah)   ... @intFromEnum(Register.bh)    => .gphi,
+            @backingInt(Register.rax)  ... @backingInt(Register.r15)   => .general_purpose,
+            @backingInt(Register.eax)  ... @backingInt(Register.r15d)  => .general_purpose,
+            @backingInt(Register.ax)   ... @backingInt(Register.r15w)  => .general_purpose,
+            @backingInt(Register.al)   ... @backingInt(Register.r15b)  => .general_purpose,
+            @backingInt(Register.ah)   ... @backingInt(Register.bh)    => .gphi,
 
-            @intFromEnum(Register.zmm0) ... @intFromEnum(Register.zmm31) => .sse,
-            @intFromEnum(Register.ymm0) ... @intFromEnum(Register.ymm31) => .sse,
-            @intFromEnum(Register.xmm0) ... @intFromEnum(Register.xmm31) => .sse,
-            @intFromEnum(Register.mm0)  ... @intFromEnum(Register.mm7)   => .mmx,
-            @intFromEnum(Register.st0)  ... @intFromEnum(Register.st7)   => .x87,
+            @backingInt(Register.zmm0) ... @backingInt(Register.zmm31) => .sse,
+            @backingInt(Register.ymm0) ... @backingInt(Register.ymm31) => .sse,
+            @backingInt(Register.xmm0) ... @backingInt(Register.xmm31) => .sse,
+            @backingInt(Register.mm0)  ... @backingInt(Register.mm7)   => .mmx,
+            @backingInt(Register.st0)  ... @backingInt(Register.st7)   => .x87,
 
-            @intFromEnum(Register.es)   ... @intFromEnum(Register.gs)    => .segment,
-            @intFromEnum(Register.rip)  ... @intFromEnum(Register.ip)    => .ip,
-            @intFromEnum(Register.cr0)  ... @intFromEnum(Register.cr15)  => .cr,
-            @intFromEnum(Register.dr0)  ... @intFromEnum(Register.dr15)  => .dr,
+            @backingInt(Register.es)   ... @backingInt(Register.gs)    => .segment,
+            @backingInt(Register.rip)  ... @backingInt(Register.ip)    => .ip,
+            @backingInt(Register.cr0)  ... @backingInt(Register.cr15)  => .cr,
+            @backingInt(Register.dr0)  ... @backingInt(Register.dr15)  => .dr,
 
             else => unreachable,
             // zig fmt: on
@@ -444,20 +444,20 @@ pub const Register = enum(u8) {
     pub fn id(reg: Register) u7 {
         const base = switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.rax)  ... @intFromEnum(Register.r15)   => @intFromEnum(Register.rax),
-            @intFromEnum(Register.eax)  ... @intFromEnum(Register.r15d)  => @intFromEnum(Register.eax),
-            @intFromEnum(Register.ax)   ... @intFromEnum(Register.r15w)  => @intFromEnum(Register.ax),
-            @intFromEnum(Register.al)   ... @intFromEnum(Register.r15b)  => @intFromEnum(Register.al),
-            @intFromEnum(Register.ah)   ... @intFromEnum(Register.bh)    => @intFromEnum(Register.ah),
+            @backingInt(Register.rax)  ... @backingInt(Register.r15)   => @backingInt(Register.rax),
+            @backingInt(Register.eax)  ... @backingInt(Register.r15d)  => @backingInt(Register.eax),
+            @backingInt(Register.ax)   ... @backingInt(Register.r15w)  => @backingInt(Register.ax),
+            @backingInt(Register.al)   ... @backingInt(Register.r15b)  => @backingInt(Register.al),
+            @backingInt(Register.ah)   ... @backingInt(Register.bh)    => @backingInt(Register.ah),
 
-            @intFromEnum(Register.zmm0) ... @intFromEnum(Register.zmm31) => @intFromEnum(Register.zmm0) - 16,
-            @intFromEnum(Register.ymm0) ... @intFromEnum(Register.ymm31) => @intFromEnum(Register.ymm0) - 16,
-            @intFromEnum(Register.xmm0) ... @intFromEnum(Register.xmm31) => @intFromEnum(Register.xmm0) - 16,
-            @intFromEnum(Register.mm0)  ... @intFromEnum(Register.mm7)   => @intFromEnum(Register.mm0)  - 48,
-            @intFromEnum(Register.st0)  ... @intFromEnum(Register.st7)   => @intFromEnum(Register.st0)  - 56,
-            @intFromEnum(Register.es)   ... @intFromEnum(Register.gs)    => @intFromEnum(Register.es)   - 64,
-            @intFromEnum(Register.cr0)  ... @intFromEnum(Register.cr15)  => @intFromEnum(Register.cr0)  - 70,
-            @intFromEnum(Register.dr0)  ... @intFromEnum(Register.dr15)  => @intFromEnum(Register.dr0)  - 86,
+            @backingInt(Register.zmm0) ... @backingInt(Register.zmm31) => @backingInt(Register.zmm0) - 16,
+            @backingInt(Register.ymm0) ... @backingInt(Register.ymm31) => @backingInt(Register.ymm0) - 16,
+            @backingInt(Register.xmm0) ... @backingInt(Register.xmm31) => @backingInt(Register.xmm0) - 16,
+            @backingInt(Register.mm0)  ... @backingInt(Register.mm7)   => @backingInt(Register.mm0)  - 48,
+            @backingInt(Register.st0)  ... @backingInt(Register.st7)   => @backingInt(Register.st0)  - 56,
+            @backingInt(Register.es)   ... @backingInt(Register.gs)    => @backingInt(Register.es)   - 64,
+            @backingInt(Register.cr0)  ... @backingInt(Register.cr15)  => @backingInt(Register.cr0)  - 70,
+            @backingInt(Register.dr0)  ... @backingInt(Register.dr15)  => @backingInt(Register.dr0)  - 86,
 
             else => unreachable,
             // zig fmt: on
@@ -468,22 +468,22 @@ pub const Register = enum(u8) {
     pub fn size(reg: Register) Memory.Size {
         return switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.rax)  ... @intFromEnum(Register.r15)   => .qword,
-            @intFromEnum(Register.eax)  ... @intFromEnum(Register.r15d)  => .dword,
-            @intFromEnum(Register.ax)   ... @intFromEnum(Register.r15w)  => .word,
-            @intFromEnum(Register.al)   ... @intFromEnum(Register.r15b)  => .byte,
-            @intFromEnum(Register.ah)   ... @intFromEnum(Register.bh)    => .byte,
+            @backingInt(Register.rax)  ... @backingInt(Register.r15)   => .qword,
+            @backingInt(Register.eax)  ... @backingInt(Register.r15d)  => .dword,
+            @backingInt(Register.ax)   ... @backingInt(Register.r15w)  => .word,
+            @backingInt(Register.al)   ... @backingInt(Register.r15b)  => .byte,
+            @backingInt(Register.ah)   ... @backingInt(Register.bh)    => .byte,
 
-            @intFromEnum(Register.zmm0) ... @intFromEnum(Register.zmm15) => .zword,
-            @intFromEnum(Register.ymm0) ... @intFromEnum(Register.ymm15) => .yword,
-            @intFromEnum(Register.xmm0) ... @intFromEnum(Register.xmm15) => .xword,
-            @intFromEnum(Register.mm0)  ... @intFromEnum(Register.mm7)   => .qword,
-            @intFromEnum(Register.st0)  ... @intFromEnum(Register.st7)   => .tbyte,
+            @backingInt(Register.zmm0) ... @backingInt(Register.zmm15) => .zword,
+            @backingInt(Register.ymm0) ... @backingInt(Register.ymm15) => .yword,
+            @backingInt(Register.xmm0) ... @backingInt(Register.xmm15) => .xword,
+            @backingInt(Register.mm0)  ... @backingInt(Register.mm7)   => .qword,
+            @backingInt(Register.st0)  ... @backingInt(Register.st7)   => .tbyte,
 
-            @intFromEnum(Register.es)   ... @intFromEnum(Register.gs)    => .word,
+            @backingInt(Register.es)   ... @backingInt(Register.gs)    => .word,
 
-            @intFromEnum(Register.cr0)  ... @intFromEnum(Register.cr15)  => .gpr,
-            @intFromEnum(Register.dr0)  ... @intFromEnum(Register.dr15)  => .gpr,
+            @backingInt(Register.cr0)  ... @backingInt(Register.cr15)  => .gpr,
+            @backingInt(Register.dr0)  ... @backingInt(Register.dr15)  => .gpr,
 
             else => unreachable,
             // zig fmt: on
@@ -493,17 +493,17 @@ pub const Register = enum(u8) {
     pub fn isExtended(reg: Register) bool {
         return switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.r8)  ... @intFromEnum(Register.r15)    => true,
-            @intFromEnum(Register.r8d) ... @intFromEnum(Register.r15d)   => true,
-            @intFromEnum(Register.r8w) ... @intFromEnum(Register.r15w)   => true,
-            @intFromEnum(Register.r8b) ... @intFromEnum(Register.r15b)   => true,
+            @backingInt(Register.r8)  ... @backingInt(Register.r15)    => true,
+            @backingInt(Register.r8d) ... @backingInt(Register.r15d)   => true,
+            @backingInt(Register.r8w) ... @backingInt(Register.r15w)   => true,
+            @backingInt(Register.r8b) ... @backingInt(Register.r15b)   => true,
 
-            @intFromEnum(Register.zmm8) ... @intFromEnum(Register.zmm31) => true,
-            @intFromEnum(Register.ymm8) ... @intFromEnum(Register.ymm31) => true,
-            @intFromEnum(Register.xmm8) ... @intFromEnum(Register.xmm31) => true,
+            @backingInt(Register.zmm8) ... @backingInt(Register.zmm31) => true,
+            @backingInt(Register.ymm8) ... @backingInt(Register.ymm31) => true,
+            @backingInt(Register.xmm8) ... @backingInt(Register.xmm31) => true,
 
-            @intFromEnum(Register.cr8)  ... @intFromEnum(Register.cr15)  => true,
-            @intFromEnum(Register.dr8)  ... @intFromEnum(Register.dr15)  => true,
+            @backingInt(Register.cr8)  ... @backingInt(Register.cr15)  => true,
+            @backingInt(Register.dr8)  ... @backingInt(Register.dr15)  => true,
 
             else => false,
             // zig fmt: on
@@ -513,21 +513,21 @@ pub const Register = enum(u8) {
     pub fn enc(reg: Register) u5 {
         const base = switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.rax)  ... @intFromEnum(Register.r15)   => @intFromEnum(Register.rax),
-            @intFromEnum(Register.eax)  ... @intFromEnum(Register.r15d)  => @intFromEnum(Register.eax),
-            @intFromEnum(Register.ax)   ... @intFromEnum(Register.r15w)  => @intFromEnum(Register.ax),
-            @intFromEnum(Register.al)   ... @intFromEnum(Register.r15b)  => @intFromEnum(Register.al),
-            @intFromEnum(Register.ah)   ... @intFromEnum(Register.bh)    => @intFromEnum(Register.ah) - 4,
+            @backingInt(Register.rax)  ... @backingInt(Register.r15)   => @backingInt(Register.rax),
+            @backingInt(Register.eax)  ... @backingInt(Register.r15d)  => @backingInt(Register.eax),
+            @backingInt(Register.ax)   ... @backingInt(Register.r15w)  => @backingInt(Register.ax),
+            @backingInt(Register.al)   ... @backingInt(Register.r15b)  => @backingInt(Register.al),
+            @backingInt(Register.ah)   ... @backingInt(Register.bh)    => @backingInt(Register.ah) - 4,
 
-            @intFromEnum(Register.ymm0) ... @intFromEnum(Register.ymm15) => @intFromEnum(Register.ymm0),
-            @intFromEnum(Register.xmm0) ... @intFromEnum(Register.xmm15) => @intFromEnum(Register.xmm0),
-            @intFromEnum(Register.mm0)  ... @intFromEnum(Register.mm7)   => @intFromEnum(Register.mm0),
-            @intFromEnum(Register.st0)  ... @intFromEnum(Register.st7)   => @intFromEnum(Register.st0),
+            @backingInt(Register.ymm0) ... @backingInt(Register.ymm15) => @backingInt(Register.ymm0),
+            @backingInt(Register.xmm0) ... @backingInt(Register.xmm15) => @backingInt(Register.xmm0),
+            @backingInt(Register.mm0)  ... @backingInt(Register.mm7)   => @backingInt(Register.mm0),
+            @backingInt(Register.st0)  ... @backingInt(Register.st7)   => @backingInt(Register.st0),
 
-            @intFromEnum(Register.es)   ... @intFromEnum(Register.gs)    => @intFromEnum(Register.es),
+            @backingInt(Register.es)   ... @backingInt(Register.gs)    => @backingInt(Register.es),
 
-            @intFromEnum(Register.cr0)  ... @intFromEnum(Register.cr15)  => @intFromEnum(Register.cr0),
-            @intFromEnum(Register.dr0)  ... @intFromEnum(Register.dr15)  => @intFromEnum(Register.dr0),
+            @backingInt(Register.cr0)  ... @backingInt(Register.cr15)  => @backingInt(Register.cr0),
+            @backingInt(Register.dr0)  ... @backingInt(Register.dr15)  => @backingInt(Register.dr0),
 
             else => unreachable,
             // zig fmt: on
@@ -574,11 +574,11 @@ pub const Register = enum(u8) {
     fn gpBase(reg: Register) u7 {
         return switch (@backingInt(reg)) {
             // zig fmt: off
-            @intFromEnum(Register.rax)  ... @intFromEnum(Register.r15)   => @intFromEnum(Register.rax),
-            @intFromEnum(Register.eax)  ... @intFromEnum(Register.r15d)  => @intFromEnum(Register.eax),
-            @intFromEnum(Register.ax)   ... @intFromEnum(Register.r15w)  => @intFromEnum(Register.ax),
-            @intFromEnum(Register.al)   ... @intFromEnum(Register.r15b)  => @intFromEnum(Register.al),
-            @intFromEnum(Register.ah)   ... @intFromEnum(Register.bh)    => @intFromEnum(Register.ah),
+            @backingInt(Register.rax)  ... @backingInt(Register.r15)   => @backingInt(Register.rax),
+            @backingInt(Register.eax)  ... @backingInt(Register.r15d)  => @backingInt(Register.eax),
+            @backingInt(Register.ax)   ... @backingInt(Register.r15w)  => @backingInt(Register.ax),
+            @backingInt(Register.al)   ... @backingInt(Register.r15b)  => @backingInt(Register.al),
+            @backingInt(Register.ah)   ... @backingInt(Register.bh)    => @backingInt(Register.ah),
             else => unreachable,
             // zig fmt: on
         };

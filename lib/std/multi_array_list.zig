@@ -76,7 +76,7 @@ pub fn MultiArrayList(comptime T: type) type {
         /// and then get the field arrays from the slice.
         pub const Slice = struct {
             /// This array is indexed by the field index which can be obtained
-            /// by using @intFromEnum() on the Field enum
+            /// by using @backingInt() on the Field enum
             ptrs: [field_names.len][*]u8,
             len: usize,
             capacity: usize,
