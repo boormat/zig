@@ -99,10 +99,7 @@ pub fn print(
             if (enum_obj.tagValueIndex(ip, enum_tag.int)) |tag_index| {
                 return writer.print(".{f}", .{enum_obj.field_names.get(ip)[tag_index].fmt(ip)});
             }
-            switch (ty.backingIntMode(zcu)) {
-                .auto => try writer.writeAll("@enumFromInt("),
-                .explicit => try writer.writeAll("@fromBackingInt("),
-            }
+            try writer.writeAll("@fromBackingInt(");
             if (level == 0) return writer.writeAll("...)");
             try print(.fromInterned(enum_tag.int), writer, level - 1, pt, opt_sema);
             try writer.writeAll(")");

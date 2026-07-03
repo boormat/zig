@@ -9493,7 +9493,7 @@ fn zirBackingInt(sema: *Sema, block: *Block, inst: Zir.Inst.Index) CompileError!
         },
     };
     const int_backed_ty = sema.typeOf(int_backed_ref);
-    if (int_backed_ty.backingIntMode(zcu) != .explicit)
+    if (int_backed_ty.backingIntMode(zcu) != .explicit and int_backed_ty.zigTypeTag(zcu) != .@"enum")
         return sema.failWithAmbiguousBackingIntType(block, operand_src, int_backed_ty, "@backingInt");
     const backing_int_ty = int_backed_ty.backingIntType(zcu);
 
@@ -9533,7 +9533,7 @@ fn zirFromBackingIntArgTy(sema: *Sema, block: *Block, inst: Zir.Inst.Index) Comp
             });
         },
     }
-    if (dest_ty.backingIntMode(zcu) != .explicit)
+    if (dest_ty.backingIntMode(zcu) != .explicit and dest_ty.zigTypeTag(zcu) != .@"enum")
         return sema.failWithAmbiguousBackingIntType(block, src, dest_ty, "@fromBackingInt");
     return .fromType(dest_ty.backingIntType(zcu));
 }

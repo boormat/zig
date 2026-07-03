@@ -22,11 +22,6 @@ export fn entry5(x: u32) u32 {
     _ = @as(U2, @fromBackingInt(x));
 }
 
-const E = enum { a, b, c };
-export fn entry6(x: u32) u32 {
-    _ = @as(E, @fromBackingInt(x));
-}
-
 // error
 //
 // :3:17: error: non-packed struct 'tmp.S1' does not have a backing integer
@@ -40,6 +35,3 @@ export fn entry6(x: u32) u32 {
 // :22:17: error: @fromBackingInt is ambiguous for type 'tmp.U2'
 // :20:19: note: backing integer type of union is inferred
 // :20:19: note: consider explicitly specifying the backing integer type
-// :27:16: error: @fromBackingInt is ambiguous for type 'tmp.E'
-// :25:11: note: backing integer type of enum is inferred
-// :25:11: note: consider explicitly specifying the backing integer type
