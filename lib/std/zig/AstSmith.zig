@@ -86,8 +86,8 @@ pub fn tokens(t: *AstSmith) std.zig.Ast.TokenList.Slice {
         .capacity = t.tokens_len,
     };
     comptime assert(slice.ptrs.len == 2);
-    slice.ptrs[@intFromEnum(std.zig.Ast.TokenList.Field.tag)] = @ptrCast(&t.token_tag_buf);
-    slice.ptrs[@intFromEnum(std.zig.Ast.TokenList.Field.start)] = @ptrCast(&t.token_start_buf);
+    slice.ptrs[@backingInt(std.zig.Ast.TokenList.Field.tag)] = @ptrCast(&t.token_tag_buf);
+    slice.ptrs[@backingInt(std.zig.Ast.TokenList.Field.start)] = @ptrCast(&t.token_start_buf);
     return slice;
 }
 
