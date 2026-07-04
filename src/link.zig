@@ -541,7 +541,6 @@ pub const File = struct {
             return &lld.base;
         }
         switch (Tag.fromObjectFormat(comp.root_mod.resolved_target.result.ofmt, comp.config.use_new_linker)) {
-            .plan9 => return error.UnsupportedObjectFormat,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 const ptr = try tag.Type().open(arena, comp, emit, options);
@@ -564,7 +563,6 @@ pub const File = struct {
             return &lld.base;
         }
         switch (Tag.fromObjectFormat(comp.root_mod.resolved_target.result.ofmt, comp.config.use_new_linker)) {
-            .plan9 => return error.UnsupportedObjectFormat,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 const ptr = try tag.Type().createEmpty(arena, comp, emit, options);
@@ -605,7 +603,7 @@ pub const File = struct {
         const io = comp.io;
         switch (base.tag) {
             .lld => assert(base.file == null),
-            .elf, .macho, .wasm => {
+            .elf, .macho, .plan9, .wasm => {
                 dev.checkAny(&.{ .coff_linker, .elf_linker, .macho_linker, .plan9_linker, .wasm_linker });
                 if (base.file != null) return;
                 const emit = base.emit;
@@ -666,7 +664,6 @@ pub const File = struct {
                 });
             },
             .spirv => dev.check(.spirv_linker),
-            .plan9 => unreachable,
         }
     }
 
@@ -712,7 +709,7 @@ pub const File = struct {
                     }
                 }
             },
-            .macho, .wasm => if (base.file) |f| {
+            .macho, .plan9, .wasm => if (base.file) |f| {
                 dev.checkAny(&.{ .coff_linker, .macho_linker, .plan9_linker, .wasm_linker });
                 f.close(io);
                 base.file = null;
@@ -743,12 +740,12 @@ pub const File = struct {
                 base.file = null;
             },
             .c, .spirv => dev.checkAny(&.{ .c_linker, .spirv_linker }),
-            .plan9 => unreachable,
         }
     }
 
     pub const DebugInfoOutput = union(enum) {
         dwarf: *Dwarf.WipNav,
+        plan9: *Plan9.DebugInfoOutput,
         none,
     };
     pub const UpdateDebugInfoError = Dwarf.UpdateError;
@@ -767,6 +764,7 @@ pub const File = struct {
         log.debug("getGlobalSymbol '{s}' (expected in '{?s}')", .{ name, lib_name });
         switch (base.tag) {
             .lld => unreachable,
+            .plan9 => unreachable,
             .spirv => unreachable,
             .c => unreachable,
             inline else => |tag| {
@@ -784,7 +782,6 @@ pub const File = struct {
         assert(nav.resolved.?.value != .none);
         switch (base.tag) {
             .lld => unreachable,
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).updateNav(pt, nav_index);
@@ -840,7 +837,6 @@ pub const File = struct {
         switch (base.tag) {
             .lld => unreachable,
             .spirv => unreachable, // see corresponding special case in `Zcu.PerThread.runCodegenInner`
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).updateFunc(pt, func_index, mir);
@@ -869,7 +865,6 @@ pub const File = struct {
         switch (base.tag) {
             .lld => unreachable,
             .spirv => {},
-            .plan9 => unreachable,
             .elf2, .coff2 => {},
             inline else => |tag| {
                 dev.check(tag.devFeature());
@@ -898,7 +893,6 @@ pub const File = struct {
         base.releaseLock();
         if (base.file) |f| f.close(io);
         switch (base.tag) {
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 @as(*tag.Type(), @fieldParentPtr("base", base)).deinit();
@@ -965,7 +959,6 @@ pub const File = struct {
         }
         assert(base.post_prelink);
         switch (base.tag) {
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).flush(arena, tid, prog_node);
@@ -992,7 +985,6 @@ pub const File = struct {
         assert(base.comp.zcu.?.llvm_object == null);
         switch (base.tag) {
             .lld => unreachable,
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).updateExports(pt, exported, export_indices);
@@ -1026,7 +1018,6 @@ pub const File = struct {
             .c => unreachable,
             .spirv => unreachable,
             .wasm => unreachable,
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).getNavVAddr(pt, nav_index, reloc_info);
@@ -1048,7 +1039,6 @@ pub const File = struct {
             .c => unreachable,
             .spirv => unreachable,
             .wasm => unreachable,
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).lowerUav(pt, decl_val, decl_align, src_loc);
@@ -1064,7 +1054,6 @@ pub const File = struct {
             .c => unreachable,
             .spirv => unreachable,
             .wasm => unreachable,
-            .plan9 => unreachable,
             inline else => |tag| {
                 dev.check(tag.devFeature());
                 return @as(*tag.Type(), @fieldParentPtr("base", base)).getUavVAddr(decl_val, reloc_info);
@@ -1081,8 +1070,8 @@ pub const File = struct {
         assert(base.comp.zcu.?.llvm_object == null);
         switch (base.tag) {
             .lld => unreachable,
-            .plan9 => unreachable,
 
+            .plan9,
             .spirv,
             => {},
 
@@ -1265,8 +1254,8 @@ pub const File = struct {
                 .c => C,
                 .wasm => Wasm,
                 .spirv => SpirV,
+                .plan9 => Plan9,
                 .lld => Lld,
-                .plan9 => comptime unreachable,
             };
         }
 
@@ -1360,6 +1349,7 @@ pub const File = struct {
     pub const Lld = @import("link/Lld.zig");
     pub const C = @import("link/C.zig");
     pub const Coff2 = @import("link/Coff.zig");
+    pub const Plan9 = @import("link/Plan9.zig");
     pub const Elf = @import("link/Elf.zig");
     pub const Elf2 = @import("link/Elf2.zig");
     pub const MachO = @import("link/MachO.zig");
