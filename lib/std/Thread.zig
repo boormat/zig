@@ -1728,6 +1728,7 @@ pub fn maybeAttachSignalStack() void {
         // some target-specific inline assembly to swap the stack pointer.
         .windows => return,
         .wasi => return,
+        .plan9 => return,
         else => {},
     }
     const global = struct {
