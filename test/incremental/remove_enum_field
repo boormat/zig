@@ -23,5 +23,5 @@ pub fn main() !void {
 }
 const std = @import("std");
 const io = std.Io.Threaded.global_single_threaded.io();
-#expect_error=main.zig:7:69: error: enum 'main.MyEnum' has no member named 'foo'
+#expect_error=main.zig:7:68: error: enum 'main.MyEnum' has no member named 'foo'
 #expect_error=main.zig:1:16: note: enum declared here
