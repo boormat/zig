@@ -1963,18 +1963,23 @@ pub fn io(t: *Threaded) Io {
     };
 }
 
-pub const socket_flags_unsupported = is_darwin or native_os == .haiku;
+pub const socket_flags_unsupported = is_darwin or native_os == .haiku or native_os == .plan9;
 const have_accept4 = !socket_flags_unsupported;
 const have_flock_open_flags = @hasField(posix.O, "EXLOCK");
-const have_networking = std.options.networking and native_os != .wasi;
+const have_networking = std.options.networking and native_os != .wasi and native_os != .plan9;
 const have_flock = @TypeOf(posix.system.flock) != void;
 const have_sendmmsg = native_os == .linux;
 const have_futex = switch (builtin.cpu.arch) {
+    .plan9 => false,
     .wasm32, .wasm64 => builtin.cpu.has(.wasm, .atomics),
     else => true,
 };
 const have_preadv = switch (native_os) {
-    .windows, .haiku => false,
+    .windows, .haiku, .plan9 => false,
+    else => true,
+};
+const have_readv = switch (native_os) {
+    .windows, .plan9 => false,
     else => true,
 };
 const have_sig_io = posix.SIG != void and @hasField(posix.SIG, "IO");
@@ -1992,12 +1997,12 @@ const have_fchmodat_flags = native_os != .linux or
     (!builtin.abi.isAndroid() and std.c.versionCheck(.{ .major = 2, .minor = 32, .patch = 0 }));
 
 const have_fchown = switch (native_os) {
-    .wasi, .windows => false,
+    .wasi, .windows, .plan9 => false,
     else => true,
 };
 
 const have_fchmod = switch (native_os) {
-    .windows => false,
+    .windows, .plan9 => false,
     .wasi => builtin.link_libc,
     else => true,
 };
@@ -2014,11 +2019,11 @@ const have_wait4 = switch (native_os) {
 };
 
 const have_mmap = switch (native_os) {
-    .wasi, .windows => false,
+    .wasi, .windows, .plan9 => false,
     else => true,
 };
 const have_poll = switch (native_os) {
-    .wasi, .windows => false,
+    .wasi, .windows, .plan9 => false,
     else => true,
 };
 
@@ -3602,6 +3607,7 @@ const dirStatFile = switch (native_os) {
     .linux => dirStatFileLinux,
     .windows => dirStatFileWindows,
     .wasi => dirStatFileWasi,
+    .plan9 => dirStatFilePlan9,
     else => dirStatFilePosix,
 };
 
@@ -3716,6 +3722,21 @@ fn dirStatFileWindows(
     });
     defer windows.CloseHandle(file.handle);
     return fileStatWindows(t, file);
+}
+
+fn dirStatFilePlan9(
+    userdata: ?*anyopaque,
+    dir: Dir,
+    sub_path: []const u8,
+    options: Dir.StatFileOptions,
+) Dir.StatFileError!File.Stat {
+    const t: *Threaded = @ptrCast(@alignCast(userdata));
+    _ = t;
+
+    _ = dir;
+    _ = sub_path;
+    _ = options;
+    @panic("TODO: implement dirStatFilePlan9");
 }
 
 fn dirStatFileWasi(
@@ -4047,8 +4068,23 @@ fn fileStatWasi(userdata: ?*anyopaque, file: File) File.StatError!File.Stat {
 const dirAccess = switch (native_os) {
     .windows => dirAccessWindows,
     .wasi => dirAccessWasi,
+    .plan9 => dirAccessPlan9,
     else => dirAccessPosix,
 };
+
+fn dirAccessPlan9(
+    userdata: ?*anyopaque,
+    dir: Dir,
+    sub_path: []const u8,
+    options: Dir.AccessOptions,
+) Dir.AccessError!void {
+    _ = userdata;
+    _ = dir;
+    _ = sub_path;
+    _ = options;
+
+    @panic("TODO: dir access plan9");
+}
 
 fn dirAccessPosix(
     userdata: ?*anyopaque,
@@ -4213,8 +4249,24 @@ fn dirAccessWindows(
 const dirCreateFile = switch (native_os) {
     .windows => dirCreateFileWindows,
     .wasi => dirCreateFileWasi,
+    .plan9 => dirCreateFilePlan9,
     else => dirCreateFilePosix,
 };
+
+fn dirCreateFilePlan9(
+    userdata: ?*anyopaque,
+    dir: Dir,
+    sub_path: []const u8,
+    options: Dir.CreateFileOptions,
+) File.OpenError!File {
+    const t: *Threaded = @ptrCast(@alignCast(userdata));
+    _ = t;
+
+    _ = dir;
+    _ = sub_path;
+    _ = options;
+    @panic("TODO: implement dirCreateFilePlan9");
+}
 
 fn dirCreateFilePosix(
     userdata: ?*anyopaque,
@@ -6801,6 +6853,9 @@ fn fileRealPathPosix(userdata: ?*anyopaque, file: File, out_buffer: []u8) File.R
 
 fn realPathPosix(fd: posix.fd_t, out_buffer: []u8) File.RealPathError!usize {
     switch (native_os) {
+        .plan9 => {
+            return posix.system.fd2path(fd, out_buffer);
+        },
         .dragonfly, .driverkit, .ios, .maccatalyst, .macos, .tvos, .visionos, .watchos => {
             var sufficient_buffer: [posix.PATH_MAX]u8 = undefined;
             @memset(&sufficient_buffer, 0);
@@ -8175,6 +8230,7 @@ fn dirReadLinkPosix(dir: Dir, sub_path: []const u8, buffer: []u8) Dir.ReadLinkEr
 
 const dirSetPermissions = switch (native_os) {
     .windows => dirSetPermissionsWindows,
+    .plan9 => dirSetPermissionsPlan9,
     else => dirSetPermissionsPosix,
 };
 
@@ -8184,6 +8240,14 @@ fn dirSetPermissionsWindows(userdata: ?*anyopaque, dir: Dir, permissions: Dir.Pe
     _ = dir;
     _ = permissions;
     @panic("TODO implement dirSetPermissionsWindows");
+}
+
+fn dirSetPermissionsPlan9(userdata: ?*anyopaque, dir: Dir, permissions: Dir.Permissions) Dir.SetPermissionsError!void {
+    const t: *Threaded = @ptrCast(@alignCast(userdata));
+    _ = t;
+    _ = dir;
+    _ = permissions;
+    @panic("TODO implement dirSetPermissionsPlan9");
 }
 
 fn dirSetPermissionsPosix(userdata: ?*anyopaque, dir: Dir, permissions: Dir.Permissions) Dir.SetPermissionsError!void {
@@ -8630,6 +8694,10 @@ fn isTty(file: File) Io.Cancelable!bool {
         return true;
     }
 
+    if (native_os == .plan9) {
+        return false;
+    }
+
     if (native_os == .linux) {
         const linux = std.os.linux;
         const syscall: Syscall = try .start();
@@ -8941,6 +9009,7 @@ fn fileSetPermissions(userdata: ?*anyopaque, file: File, permissions: File.Permi
             };
         },
         .wasi => return error.Unexpected, // Unsupported OS.
+        .plan9 => @panic("TODO: set permissions plan9"),
         else => return setPermissionsPosix(file.handle, permissions.toMode()),
     }
 }
@@ -8991,6 +9060,10 @@ fn dirSetTimestamps(
 
     if (native_os == .wasi and !builtin.link_libc) {
         @panic("TODO implement dirSetTimestamps wasi");
+    }
+
+    if (native_os == .plan9) {
+        @panic("TODO implement dirSetTimestamps plan9");
     }
 
     var times_buffer: [2]posix.timespec = undefined;
@@ -9067,6 +9140,10 @@ fn fileSetTimestamps(
         };
     }
 
+    if (native_os == .plan9) {
+        @panic("TODO: implement fileSetTimestamps plan9");
+    }
+
     if (native_os == .wasi and !builtin.link_libc) {
         var atime: std.os.wasi.timestamp_t = 0;
         var mtime: std.os.wasi.timestamp_t = 0;
@@ -9137,7 +9214,7 @@ const windows_lock_range_off: windows.LARGE_INTEGER = 0;
 const windows_lock_range_len: windows.LARGE_INTEGER = 1;
 
 fn fileLock(userdata: ?*anyopaque, file: File, lock: File.Lock) File.LockError!void {
-    if (native_os == .wasi) return error.FileLocksUnsupported;
+    if (native_os == .wasi or native_os == .plan9) return error.FileLocksUnsupported;
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
 
@@ -9218,7 +9295,7 @@ fn fileLock(userdata: ?*anyopaque, file: File, lock: File.Lock) File.LockError!v
 }
 
 fn fileTryLock(userdata: ?*anyopaque, file: File, lock: File.Lock) File.LockError!bool {
-    if (native_os == .wasi) return error.FileLocksUnsupported;
+    if (native_os == .wasi or native_os == .plan9) return error.FileLocksUnsupported;
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
 
@@ -9311,7 +9388,7 @@ fn fileTryLock(userdata: ?*anyopaque, file: File, lock: File.Lock) File.LockErro
 }
 
 fn fileUnlock(userdata: ?*anyopaque, file: File) void {
-    if (native_os == .wasi) return;
+    if (native_os == .wasi or native_os == .plan9) return;
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
 
@@ -9347,7 +9424,7 @@ fn fileUnlock(userdata: ?*anyopaque, file: File) void {
 }
 
 fn fileDowngradeLock(userdata: ?*anyopaque, file: File) File.DowngradeLockError!void {
-    if (native_os == .wasi) return;
+    if (native_os == .wasi or native_os == .plan9) return;
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
 
@@ -9506,7 +9583,7 @@ fn dirHardLink(
     new_sub_path: []const u8,
     options: Dir.HardLinkOptions,
 ) Dir.HardLinkError!void {
-    if (is_windows) return error.OperationUnsupported;
+    if (is_windows or native_os == .plan9) return error.OperationUnsupported;
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
 
@@ -9631,7 +9708,10 @@ fn fileReadStreamingPosix(file: File, data: []const []u8) File.ReadStreamingErro
 
     const syscall: Syscall = try .start();
     while (true) {
-        const rc = posix.system.readv(file.handle, dest.ptr, @intCast(dest.len));
+        const rc = if (have_readv)
+            posix.system.readv(file.handle, dest.ptr, @intCast(dest.len))
+        else
+            posix.system.read(file.handle, dest[0].base, std.math.lossyCast(u32, dest[0].len));
         switch (posix.errno(rc)) {
             .SUCCESS => {
                 syscall.finish();
@@ -9846,7 +9926,7 @@ fn fileReadPositionalPosix(file: File, data: []const []u8, offset: u64) File.Rea
 
     const syscall: Syscall = try .start();
     while (true) {
-        const rc = posix.pread(file.handle, dest[0].ptr, @intCast(dest[0].len), @bitCast(offset));
+        const rc = pread_sym(file.handle, dest[0].base, @intCast(dest[0].len), @bitCast(offset));
         switch (posix.errno(rc)) {
             .SUCCESS => {
                 syscall.finish();
@@ -10463,7 +10543,7 @@ fn fileWritePositional(
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
 
-    if (is_windows) {
+    if (is_windows or native_os == .plan9) {
         if (header.len != 0) {
             return writeFilePositionalWindows(file, header, offset);
         }
@@ -10583,6 +10663,9 @@ fn fileWritePositional(
 }
 
 fn writeFilePositionalWindows(file: File, buffer: []const u8, offset: u64) File.WritePositionalError!usize {
+    if (native_os == .plan9) {
+        return pwrite_sym(file.handle, buffer.ptr, buffer.len, @intCast(offset));
+    }
     assert(buffer.len != 0);
     var iosb: windows.IO_STATUS_BLOCK = undefined;
     const short_buffer_len = std.math.lossyCast(u32, buffer.len);
@@ -10656,6 +10739,44 @@ fn fileWriteStreaming(
         const buffer = windowsWriteBuffer(header, data, splat);
         if (buffer.len == 0) return 0;
         return fileWriteStreamingWindows(file, buffer);
+    }
+
+    if (native_os == .plan9) {
+        const buffer = windowsWriteBuffer(header, data, splat);
+        if (buffer.len == 0) return 0;
+        const syscall: Syscall = try .start();
+        while (true) {
+            const rc = posix.system.write(file.handle, buffer.ptr, buffer.len);
+            switch (posix.errno(rc)) {
+                .SUCCESS => {
+                    syscall.finish();
+                    return @intCast(rc);
+                },
+                .INTR => {
+                    try syscall.checkCancel();
+                    continue;
+                },
+                else => |e| {
+                    syscall.finish();
+                    switch (e) {
+                        .INVAL => |err| return errnoBug(err),
+                        .FAULT => |err| return errnoBug(err),
+                        .AGAIN => return error.WouldBlock,
+                        .BADF => return error.NotOpenForWriting, // Can be a race condition.
+                        .DESTADDRREQ => |err| return errnoBug(err), // `connect` was never called.
+                        .DQUOT => return error.DiskQuota,
+                        .FBIG => return error.FileTooBig,
+                        .IO => return error.InputOutput,
+                        .NOSPC => return error.NoSpaceLeft,
+                        .PERM => return error.PermissionDenied,
+                        .PIPE => return error.BrokenPipe,
+                        .CONNRESET => |err| return errnoBug(err), // Not a socket handle.
+                        .BUSY => return error.DeviceBusy,
+                        else => |err| return posix.unexpectedErrno(err),
+                    }
+                },
+            }
+        }
     }
 
     var iovecs: [max_iovecs_len]posix.iovec_const = undefined;
@@ -11434,12 +11555,18 @@ fn nowPosix(clock: Io.Clock) Io.Timestamp {
     }
 }
 
+fn nowPlan9(clock: Io.Clock) Io.Timestamp {
+    _ = clock;
+    @panic("TODO: implement nowPlan9");
+}
+
 fn now(userdata: ?*anyopaque, clock: Io.Clock) Io.Timestamp {
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     _ = t;
     return switch (native_os) {
         .windows => nowWindows(clock),
         .wasi => nowWasi(clock),
+        .plan9 => nowPlan9(clock),
         else => nowPosix(clock),
     };
 }
@@ -11479,6 +11606,9 @@ fn clockResolution(userdata: ?*anyopaque, clock: Io.Clock) Io.Clock.ResolutionEr
                 .INVAL => return error.ClockUnavailable,
                 else => |err| return posix.unexpectedErrno(err),
             };
+        },
+        .plan9 => {
+            @panic("TODO: implement clockResolution plan9");
         },
         else => return clockResolutionPosix(clock),
     };
@@ -11577,6 +11707,7 @@ fn sleep(userdata: ?*anyopaque, timeout: Io.Timeout) Io.Cancelable!void {
     if (timeout == .none) return;
     if (use_parking_sleep) return parking_sleep.sleep(timeout);
     if (native_os == .wasi) return sleepWasi(t, timeout);
+    if (native_os == .plan9) return sleepPlan9(t, timeout);
     if (@TypeOf(posix.system.clock_nanosleep) != void) return sleepPosix(timeout);
     return sleepNanosleep(t, timeout);
 }
@@ -11644,6 +11775,14 @@ fn sleepWasi(t: *Threaded, timeout: Io.Timeout) Io.Cancelable!void {
     const syscall: Syscall = try .start();
     _ = w.poll_oneoff(&in, &event, 1, &nevents);
     syscall.finish();
+}
+
+fn sleepPlan9(t: *Threaded, timeout: Io.Timeout) Io.Cancelable!void {
+    const t_io = io(t);
+    _ = t_io;
+
+    _ = timeout;
+    @panic("TODO: implement sleepPlan9");
 }
 
 fn sleepNanosleep(t: *Threaded, timeout: Io.Timeout) Io.Cancelable!void {
@@ -13786,28 +13925,32 @@ fn netLookupFallible(
 
 fn lockStderr(userdata: ?*anyopaque, terminal_mode: ?Io.Terminal.Mode) Io.Cancelable!Io.LockedStderr {
     const t: *Threaded = @ptrCast(@alignCast(userdata));
-    const current_thread_id = Thread.currentId();
+    if (!builtin.single_threaded) {
+        const current_thread_id = Thread.currentId();
 
-    if (@atomicLoad(std.Thread.Id, &t.stderr_mutex_locker, .unordered) != current_thread_id) {
-        mutexLock(&t.stderr_mutex);
-        assert(t.stderr_mutex_lock_count == 0);
-        @atomicStore(std.Thread.Id, &t.stderr_mutex_locker, current_thread_id, .unordered);
+        if (@atomicLoad(std.Thread.Id, &t.stderr_mutex_locker, .unordered) != current_thread_id) {
+            mutexLock(&t.stderr_mutex);
+            assert(t.stderr_mutex_lock_count == 0);
+            @atomicStore(std.Thread.Id, &t.stderr_mutex_locker, current_thread_id, .unordered);
+        }
+        t.stderr_mutex_lock_count += 1;
     }
-    t.stderr_mutex_lock_count += 1;
 
     return initLockedStderr(t, terminal_mode);
 }
 
 fn tryLockStderr(userdata: ?*anyopaque, terminal_mode: ?Io.Terminal.Mode) Io.Cancelable!?Io.LockedStderr {
     const t: *Threaded = @ptrCast(@alignCast(userdata));
-    const current_thread_id = Thread.currentId();
+    if (!builtin.single_threaded) {
+        const current_thread_id = Thread.currentId();
 
-    if (@atomicLoad(std.Thread.Id, &t.stderr_mutex_locker, .unordered) != current_thread_id) {
-        if (!t.stderr_mutex.tryLock()) return null;
-        assert(t.stderr_mutex_lock_count == 0);
-        @atomicStore(std.Thread.Id, &t.stderr_mutex_locker, current_thread_id, .unordered);
+        if (@atomicLoad(std.Thread.Id, &t.stderr_mutex_locker, .unordered) != current_thread_id) {
+            if (!t.stderr_mutex.tryLock()) return null;
+            assert(t.stderr_mutex_lock_count == 0);
+            @atomicStore(std.Thread.Id, &t.stderr_mutex_locker, current_thread_id, .unordered);
+        }
+        t.stderr_mutex_lock_count += 1;
     }
-    t.stderr_mutex_lock_count += 1;
 
     return try initLockedStderr(t, terminal_mode);
 }
@@ -13841,6 +13984,9 @@ fn unlockStderr(userdata: ?*anyopaque) void {
     }
     t.stderr_writer.interface.end = 0;
     t.stderr_writer.interface.buffer = &.{};
+
+    if (builtin.single_threaded)
+        return;
 
     t.stderr_mutex_lock_count -= 1;
     if (t.stderr_mutex_lock_count == 0) {
@@ -15130,6 +15276,7 @@ fn childWait(userdata: ?*anyopaque, child: *process.Child) process.Child.WaitErr
     _ = t;
     switch (native_os) {
         .windows => return childWaitWindows(child),
+        .plan9 => @panic("TODO childWait plan9"),
         else => return childWaitPosix(child),
     }
 }
@@ -15139,6 +15286,8 @@ fn childKill(userdata: ?*anyopaque, child: *process.Child) void {
     const t: *Threaded = @ptrCast(@alignCast(userdata));
     if (is_windows) {
         childKillWindows(t, child, 1) catch childCleanupWindows(child);
+    } else if (native_os == .plan9) {
+        @panic("TODO childKill plan9");
     } else {
         childKillPosix(child) catch {};
         childCleanupPosix(child);
@@ -18212,7 +18361,7 @@ fn fileMemoryMapDestroy(userdata: ?*anyopaque, mm: *File.MemoryMap) void {
             _ = windows.ntdll.NtUnmapViewOfSection(windows.current_process, memory.ptr);
             windows.CloseHandle(section);
         },
-        .wasi => unreachable,
+        .wasi, .plan9 => unreachable,
         else => {
             if (memory.len == 0) return;
             switch (posix.errno(posix.system.munmap(memory.ptr, memory.len))) {

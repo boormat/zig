@@ -345,6 +345,9 @@ pub const page_allocator: Allocator = if (@hasDecl(root, "os") and
 else if (builtin.target.cpu.arch.isWasm()) .{
     .ptr = undefined,
     .vtable = &WasmAllocator.vtable,
+} else if (builtin.target.os.tag == .plan9) .{
+    .ptr = undefined,
+    .vtable = &BrkAllocator.vtable,
 } else .{
     .ptr = undefined,
     .vtable = &PageAllocator.vtable,

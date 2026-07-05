@@ -183,6 +183,17 @@ fn allocBigPages(n: usize) usize {
         global.prev_brk = new_prev_brk;
         if (new_prev_brk != end_brk) return 0;
         return start_brk;
+    } else if (builtin.os.tag == .plan9) {
+        const prev_brk = global.prev_brk;
+        const start_brk = if (prev_brk == 0)
+            std.mem.alignForward(usize, 2 * bigpage_size, bigpage_size)
+        else
+            prev_brk;
+        const end_brk = start_brk + pow2_pages * bigpage_size;
+        const res = std.os.plan9.brk_(end_brk);
+        global.prev_brk = end_brk;
+        if (res != 0) return 0;
+        return start_brk;
     } else {
         @compileError("no sbrk-like OS primitive available");
     }
