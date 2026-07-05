@@ -17126,18 +17126,14 @@ pub fn fallbackSeed(aslr_addr: ?*anyopaque, seed: *[Csprng.seed_len]u8) void {
 
 fn fallbackSeedPosix(seed: *[Csprng.seed_len]u8) void {
     std.mem.writeInt(posix.pid_t, seed[0..@sizeOf(posix.pid_t)], posix.system.getpid(), .native);
-    const i_1 = @sizeOf(posix.pid_t);
+    const i = @sizeOf(posix.pid_t);
 
-    var ts: posix.timespec = undefined;
-    const Sec = @TypeOf(ts.sec);
-    const Nsec = @TypeOf(ts.nsec);
-    const i_2 = i_1 + @sizeOf(Sec);
-    switch (posix.errno(posix.system.clock_gettime(.REALTIME, &ts))) {
-        .SUCCESS => {
-            std.mem.writeInt(Sec, seed[i_1..][0..@sizeOf(Sec)], ts.sec, .native);
-            std.mem.writeInt(Nsec, seed[i_2..][0..@sizeOf(Nsec)], ts.nsec, .native);
+    const ts = now(null, .real).nanoseconds;
+    switch (ts) {
+        0 => {},
+        else => {
+            std.mem.writeInt(i128, seed[i..][0..@sizeOf(i128)], ts, .native);
         },
-        else => {},
     }
 }
 

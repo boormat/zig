@@ -1044,7 +1044,7 @@ fn dbgAdvancePCAndLine(emit: *Emit, loc: Loc) Error!void {
             } else if (d_pc_p9 == 0) {
                 // we don't need to do anything, because adding the pc quanta does it for us
             } else unreachable;
-            if (dbg_out.start_line == null)
+            if (dbg_out.start_line == 0)
                 dbg_out.start_line = emit.prev_di_loc.line;
             dbg_out.end_line = loc.line;
             // only do this if the pc changed
