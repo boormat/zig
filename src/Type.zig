@@ -959,7 +959,7 @@ pub fn abiAlignment(ty: Type, zcu: *const Zcu) Alignment {
                 else => {
                     const elem_bits: u32 = @intCast(Type.fromInterned(vector_type.child).bitSize(zcu));
                     if (elem_bits == 0) return .@"1";
-                    const bytes = ((elem_bits * vector_type.len) + 7) / 8;
+                    const bytes = @divCeil(elem_bits * vector_type.len, 8);
                     return .fromByteUnits(std.math.ceilPowerOfTwoAssert(u32, bytes));
                 },
                 .stage2_c, .stage2_wasm => return Type.fromInterned(vector_type.child).defaultStructFieldAlignment(.auto, zcu),
