@@ -2248,7 +2248,7 @@ fn resolveLibInput(
 
         var dir = lib_directory.handle.openDir(io, ".", .{ .iterate = true }) catch |err| switch (err) {
             error.NotDir, error.FileNotFound => break :versioned,
-            else => |e| fatal("unable to search for static library '{s}.*: {s}", .{ prefix, @errorName(e) }),
+            else => |e| fatal("unable to search for shared library '{s}.*': {s}", .{ prefix, @errorName(e) }),
         };
         defer dir.close(io);
 
