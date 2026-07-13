@@ -23,7 +23,7 @@ jobs:
       - name: Setup Zig Compiler
         uses: goto-bus-stop/setup-zig@v2
         with:
-          version: 0.16 # Highly recommended to lock to a stable version for releases
+          version: 0.16.0 # Highly recommended to lock to a stable version for releases
 
       - name: Build Binary
         run: |
