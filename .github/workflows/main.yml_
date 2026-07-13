@@ -1,0 +1,53 @@
+name: Build and Release Zig Binaries
+
+on:
+  push:
+    tags:
+      - '0*' # Triggers whenever a tag starting with 'v' lands on GitHub (e.g. v1.0.0)
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        # Cross-compile for multiple targets using GitHub's free runners
+        include:
+          - os: ubuntu-latest
+            target: x86_64-linux
+          - os: macos-latest
+            target: aarch64-macos
+          - os: windows-latest
+            target: x86_64-windows
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Zig Compiler
+        uses: mlugg/setup-zig@v1
+        with:
+          version: master # Or fix to a specific version like 0.13.0
+
+      - name: Build Binary
+        run: |
+          zig build -Doptimize=ReleaseFast -Dtarget=${{ matrix.target }}
+
+      - name: Package Binary
+        shell: bash
+        run: |
+          mkdir dist
+          # Copy your compiled binary from your zig-out directory into dist/
+          # Adjust the source binary name/path to match your project structure:
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+            cp zig-out/bin/*.exe dist/program-${{ matrix.target }}.exe
+          else
+            cp zig-out/bin/* dist/program-${{ matrix.target }}
+          fi
+
+      - name: Upload Artifacts to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # Provided automatically by GitHub
