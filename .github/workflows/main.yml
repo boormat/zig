@@ -26,8 +26,7 @@ jobs:
           version: 0.16.0 # Highly recommended to lock to a stable version for releases
 
       - name: Build Binary
-        run: |
-          zig build -Doptimize=ReleaseFast -Dtarget=${{ matrix.target }}
+        run: sh ci/x86_64-linux-release.sh
 
       - name: Package Binary
         shell: bash
